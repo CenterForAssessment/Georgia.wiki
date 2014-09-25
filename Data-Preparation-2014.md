@@ -1,17 +1,17 @@
-### Data Preparation of 2014 CRCT & EOCT Data
+## Data Preparation of 2014 CRCT & EOCT Data
 
-#### Student level data preparation
+### Student level data preparation
 
 In the source code below, data is supplied by the Georgia DOE Information Technology and subsequently clean and processed using a two step process:
 
-  1a. In the first step the data is clean using the .sql script below wherein varaibles are invalidated based upon business rules specified in the sql code itself. The
+  1a. In the first step the data is clean using the .sql script below wherein variables are invalidated based upon business rules specified in the sql code itself. The
 result is an exportable pipe delimited file where VALID_CASES are unique by CONTENT_AREA, YEAR, ID, and YEAR_WITHIN.
 
   1b. In the second step the clean data from step 1 is read into [R](http://www.r-project.org/) and modified slightly with regard to variable types/classes. The result is
 an Rdata file that is suitable for analysis with the [SGP Package](http://www.sgp.io).
 
 
-##### Step 1a: Cleaning data with SQL
+#### Step 1a: Cleaning data with SQL
 
 ```sql
 /**Delete the retest data from the unmatched files**/
@@ -294,10 +294,15 @@ where SCHOOL_YEAR='2014'
 /**Export "[All Data 2009_2014]..[2010_2014AllData]" to pipe delimited text file**/
 ```
 
-##### Step 1b: Creating an R version of the cleaned data
 
 
 
+#### Step 1b: Creating an R version of the cleaned data
+
+After text data from the Information Technology department has been cleaned using the above SQL script, a pipe delimited text file is out and
+needs to be read into [R](http://www.r-project.org/) in order to create an [R](http://www.r-project.org/) based data set to be used for 
+SGP calculations. The [R](http://www.r-project.org/) script below reads pipe delimited data into and and variable by variable tidies up the
+data for subsequent analysis in the SGP package.
 
 
 ```R
