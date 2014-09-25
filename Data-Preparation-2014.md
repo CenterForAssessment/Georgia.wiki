@@ -383,7 +383,7 @@ save(Georgia_Data_LONG_2014, file="Data/Georgia_Data_LONG_2014.Rdata")
 
 
 
-##### Variable naming conventions
+#### Variable naming conventions
 
 Note that the naming conventions associated with Georgia CRCT and EOCT data provided by the DOE and the naming conventions used by the SGP Package are different. The
 [SGP Package](http://www.sgp.io) accommodates different state data naming conventions through the use of a meta-data lookup table
