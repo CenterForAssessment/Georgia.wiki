@@ -4,9 +4,10 @@
 
 In the source code below, data is supplied by the Georgia DOE Information Technology and subsequently clean and processed using a two step process:
 
-1a. In the first step the data is clean using the .sql script below wherein varaibles are invalidated based upon business rules specified in the sql code itself. The
+  1a. In the first step the data is clean using the .sql script below wherein varaibles are invalidated based upon business rules specified in the sql code itself. The
 result is an exportable pipe delimited file where VALID_CASES are unique by CONTENT_AREA, YEAR, ID, and YEAR_WITHIN.
-1b. In the second step the clean data from step 1 is read into [R](http://www.r-project.org/) and modified slightly with regard to variable types/classes. The result is
+
+  1b. In the second step the clean data from step 1 is read into [R](http://www.r-project.org/) and modified slightly with regard to variable types/classes. The result is
 an Rdata file that is suitable for analysis with the [SGP Package](http://www.sgp.io).
 
 
