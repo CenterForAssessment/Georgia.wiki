@@ -78,7 +78,7 @@ MATHEMATICS_II_2014.config <- list(
 ```
 
 Configurations are R scripts that are sourced as part of the larger SGP analysis to be discussed later. 
-In addition, the **SGPstateData** needs to be updated with the norm group preferenced embedded within the configurations.
+In addition, the **SGPstateData** needs to be updated with the norm group preference embedded within the configurations.
 To do this, an Rdata object needs to be constructed that is embedded within SGPstateData (either manually or included in the package
 build itself). To create the Rdata object with the norm groups preferences utilize/source the R script 
 [configToSGPNormGroup.R](https://github.com/CenterForAssessment/Georgia/blob/master/SGP_CONFIG/configToSGPNormGroup.R) in the 
@@ -101,12 +101,12 @@ package so that it is contained in **SGPstateData** when the package is loaded.
 ```R
 ```
 
-#### 3. Condutct CRCT SGP Analyses.
+#### 3. Conduct CRCT SGP Analyses.
 
 ```R
 ```
 
-#### 4. Condutct EOCT SGP Analyses.
+#### 4. Conduct EOCT SGP Analyses.
 
 ```R
 ```
