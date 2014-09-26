@@ -14,5 +14,5 @@ that "wrap" the above 6 steps into a single function call and simplify the sourc
 For annual state testing systems like Georgia, SGP analyses are conducted each year using a similar script. Links to the annual data analysis scripts and accompanying 
 documentation are provided as follows:
 
-* [2013 SGP Analysis](https://github.com/CenterForAssessment/Hawaii/wiki/Data-Analysis-2013)
-* [2014 SGP Analysis](https://github.com/CenterForAssessment/Hawaii/wiki/Data-Analysis-2014)
+* [2013 SGP Analysis](https://github.com/CenterForAssessment/Georgia/wiki/Data-Analysis-2013)
+* [2014 SGP Analysis](https://github.com/CenterForAssessment/Georgia/wiki/Data-Analysis-2014)
