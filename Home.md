@@ -1,4 +1,5 @@
-Welcome to the Georgia SGP Analysis Wiki. This wiki supplies technical details associated with the calculation of student growth percentiles and percentile growth trajectories from
+Welcome to the [Georgia Student Growth Model](http://www.gadoe.org/School-Improvement/Teacher-and-Leader-Effectiveness/Pages/Student-Growth-Percentiles.aspx) Analysis Wiki. 
+This wiki supplies technical details associated with the calculation of student growth percentiles and percentile growth trajectories from
 Georgia state assessment data using the [R Software Environment](http://www.r-project.org/) in conjunction with the [SGP Package](http://www.sgp.io).
 If you are new to R or SGP analyses in general, a better place to start is with an overview of [R](http://www.r-project.org/) and the [SGP Package](www.sgp.io).
 
