@@ -19,8 +19,62 @@ The configurations are broken up into four separate R scripts: [ELA](https://git
 [SCIENCE](https://github.com/CenterForAssessment/Georgia/blob/master/SGP_CONFIG/EOCT/2014/SCIENCE.R), and 
 [SOCIAL_STUDIES](https://github.com/CenterForAssessment/Georgia/blob/master/SGP_CONFIG/EOCT/2014/SOCIAL_STUDIES.R).
 
+For Mathematics II, for example, the following is the list of configurations used to defined the 2014 SGP analyses.
+Each configuration specifies a set of parameters that defines the norm group of students to be examined.
+
+* sgp.content.areas: A content area progression that specifies the content areas to be looked at
+* sgp.panel.years: A year progression associated with the content area progression (sgp.content.areas) provided in the configuration
+* sgp.grade.sequences: A grade progression associated with the content area progression and year progression provided in the configuration. EOCT stands for End Of Course Test.
+* sgp.panel.years.within: A vector of same length as the year progression (sgp.panel.years) indicating what observation is to be used for the individual student (when multiple observations exist)
+* sgp.exact.grade.progression: A Boolean argument (set to TRUE) indicating whether to run the EXACT configuration as written.
+* sgp.calculate.simex: A Boolean argument indicating whether Simex adjustment analyses should be run as part of the analysis for this configuration.
+* sgp.norm.group.preference: Because a student can be analyzed by more than one configuration, this argument provides a ranking specifying which SGP is preferable for being matched with the student.
+
+
 ```R
-source("Georgia_SGP_2013.R")
+### Mathematics II
+
+MATHEMATICS_II_2014.config <- list(
+	MATHEMATICS_II.2014 = list( #32
+		sgp.content.areas=c('MATHEMATICS_I', 'MATHEMATICS_II'),
+		sgp.panel.years=c('2012', '2014'),
+		sgp.grade.sequences=list(c('EOCT', 'EOCT')),
+		sgp.panel.years.within=c('LAST_OBSERVATION', 'FIRST_OBSERVATION'),
+		sgp.exact.grade.progression=TRUE,
+		sgp.calculate.simex=TRUE,
+		sgp.norm.group.preference=4),
+	MATHEMATICS_II.2014 = list( #33
+		sgp.content.areas=c('MATHEMATICS', 'MATHEMATICS_I', 'MATHEMATICS_II'),
+		sgp.panel.years=c('2011', '2012', '2014'),
+		sgp.grade.sequences=list(c('8', 'EOCT', 'EOCT')),
+		sgp.panel.years.within=c('LAST_OBSERVATION', 'LAST_OBSERVATION', 'FIRST_OBSERVATION'),
+		sgp.exact.grade.progression=TRUE,
+		sgp.calculate.simex=TRUE,
+		sgp.norm.group.preference=3),
+	MATHEMATICS_II.2014 = list( #34
+		sgp.content.areas=c('MATHEMATICS_I', 'MATHEMATICS_II'),
+		sgp.panel.years=c('2013', '2014'),
+		sgp.grade.sequences=list(c('EOCT', 'EOCT')),
+		sgp.panel.years.within=c('LAST_OBSERVATION', 'FIRST_OBSERVATION'),
+		sgp.exact.grade.progression=TRUE,
+		sgp.calculate.simex=TRUE,
+		sgp.norm.group.preference=2),
+	MATHEMATICS_II.2014 = list( #35
+		sgp.content.areas=c('MATHEMATICS_II', 'MATHEMATICS_II'),
+		sgp.panel.years=c('2013', '2014'),
+		sgp.grade.sequences=list(c('EOCT', 'EOCT')),
+		sgp.panel.years.within=c('LAST_OBSERVATION', 'FIRST_OBSERVATION'),
+		sgp.exact.grade.progression=TRUE,
+		sgp.calculate.simex=TRUE,
+		sgp.norm.group.preference=1)#,
+	# MATHEMATICS_II.2014 = list( #36  - Too few kids ( ~ 400 )
+		# sgp.content.areas=c('MATHEMATICS_II', 'MATHEMATICS_II'),
+		# sgp.panel.years=c('2014', '2014'),
+		# sgp.grade.sequences=list(c('EOCT', 'EOCT')),
+		# sgp.panel.years.within=c('FIRST_OBSERVATION', 'LAST_OBSERVATION'),
+		# sgp.exact.grade.progression=TRUE,
+		# sgp.norm.group.preference=0)
+) ### END MATHEMATICS_II_2014.config
 ```
 
 #### 2. Create baseline and simex baseline coefficient matrices.
