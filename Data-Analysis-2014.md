@@ -92,8 +92,8 @@ This creates the Rdata object [GA_SGP_Norm_Group_Preference.Rdata)](https://gith
 containing the norm group preferences (the *GA_SGP_Norm_Group_Preference* object is just a data.frame/data.table containing information about what the rank ordering of
 the configurations are in terms of preference). 
 
-The GA_SGP_Norm_Group_Preference can either be embedded into **SGPstateData** manually (see Step 4 below) or submitted to the SGP Package maintainers for inclusion in the
-package so that it is contained in **SGPstateData** when the package is loaded.
+The GA_SGP_Norm_Group_Preference can either be embedded into **SGPstateData** manually (see Step 4 below) or submitted to the 
+[SGP Package maintainers](https://github.com/CenterForAssessment/SGP#contributors) for inclusion in the package so that it is contained in **SGPstateData** when the package is loaded.
 
 
 #### 2. Create baseline and simex baseline coefficient matrices.
