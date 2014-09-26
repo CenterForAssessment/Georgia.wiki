@@ -77,6 +77,20 @@ MATHEMATICS_II_2014.config <- list(
 ) ### END MATHEMATICS_II_2014.config
 ```
 
+Configurations are R scripts that are sourced as part of the larger SGP analysis to be discussed later. 
+In addition, the **SGPstateData** needs to be updated with the norm group preferenced embedded within the configurations.
+To do this, an Rdata object needs to be constructed that is embedded within SGPstateData (either manually or included in the package
+build itself). To create the Rdata object with the norm groups preferences utilize/source the R script 
+[configToSGPNormGroup.R](https://github.com/CenterForAssessment/Georgia/blob/master/SGP_CONFIG/configToSGPNormGroup.R) in the 
+[SGP_CONFIG](https://github.com/CenterForAssessment/Georgia/tree/master/SGP_CONFIG/EOCT/2014) folder as follows:
+
+```
+source("configToSGPNormGroup.R")
+```
+
+
+
+
 #### 2. Create baseline and simex baseline coefficient matrices.
 
 ```R
