@@ -11,6 +11,14 @@ For the 2014 Georgia SGP analyses, we are following an analyses work flow establ
 
 #### 1. Create annual SGP configurations.
 
+Unlike CRCT analyses, EOCT analyses are specialized enough so that it is necessary to specify the analyses to be performed via a configuration.
+For several years, configurations have been employed to conduct EOCT SGP analyses for Georgia. The configurations associated with the 2014 annual EOCT
+SGP analyses are located in (https://github.com/CenterForAssessment/Georgia/tree/master/SGP_CONFIG/EOCT/2014). The configurations are broken up into
+four separate R scripts: [ELA](https://github.com/CenterForAssessment/Georgia/blob/master/SGP_CONFIG/EOCT/2014/ELA.R), 
+[MATHEMATICS](https://github.com/CenterForAssessment/Georgia/blob/master/SGP_CONFIG/EOCT/2014/MATHEMATICS.R), 
+[SCIENCE](https://github.com/CenterForAssessment/Georgia/blob/master/SGP_CONFIG/EOCT/2014/SCIENCE.R), and 
+[SOCIAL_STUDIES](https://github.com/CenterForAssessment/Georgia/blob/master/SGP_CONFIG/EOCT/2014/SOCIAL_STUDIES.R).
+
 ```R
 source("Georgia_SGP_2013.R")
 ```
