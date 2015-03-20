@@ -1,12 +1,13 @@
 ### 2014 SGP Analyses
 
-For the 2014 Georgia SGP analyses, we are following an analyses work flow established in previous years that includes the following 5 steps:
+For the 2014 Georgia SGP analyses, we are following an analyses work flow established in previous years that includes the following 6 steps:
 
 1. Create annual SGP configurations for EOCT analyses as well as the associated norm group preferences included in SGPstateData.
 2. Create any baseline matrices and simex baseline coefficient matrices needed for new content areas sequences.
 3. Conduct CRCT SGP Analyses.
 4. Conduct EOCT SGP Analyses.
-5. Export formatted data from Georgia_SGP object.
+5. Combine results into longitudinal data set, summarize results and output unformatted data.
+6. Export formatted data from Georgia_SGP object.
 
 
 #### 1. Create annual SGP configurations.
@@ -19,16 +20,18 @@ The configurations are broken up into four separate R scripts: [ELA](https://git
 [SCIENCE](https://github.com/CenterForAssessment/Georgia/blob/master/SGP_CONFIG/EOCT/2014/SCIENCE.R), and 
 [SOCIAL_STUDIES](https://github.com/CenterForAssessment/Georgia/blob/master/SGP_CONFIG/EOCT/2014/SOCIAL_STUDIES.R).
 
-For Mathematics II, for example, the following is the list of configurations used to defined the 2014 SGP analyses.
-Each configuration specifies a set of parameters that defines the norm group of students to be examined.
+Each configuration specifies a set of parameters that defines the norm group of students to be examined.  Every potential norm group is defined by, at a minimum, the progressions of content area, academic year and grade-level.  Other parameters may also be defined.  Each configuration used for the Georgia EOCT analyses contain these elements:
 
-* sgp.content.areas: A content area progression that specifies the content areas to be looked at
-* sgp.panel.years: A year progression associated with the content area progression (sgp.content.areas) provided in the configuration
-* sgp.grade.sequences: A grade progression associated with the content area progression and year progression provided in the configuration. EOCT stands for End Of Course Test.
-* sgp.panel.years.within: A vector of same length as the year progression (sgp.panel.years) indicating what observation is to be used for the individual student (when multiple observations exist)
-* sgp.exact.grade.progression: A Boolean argument (set to TRUE) indicating whether to run the EXACT configuration as written.
-* sgp.calculate.simex: A Boolean argument indicating whether Simex adjustment analyses should be run as part of the analysis for this configuration.
-* sgp.norm.group.preference: Because a student can be analyzed by more than one configuration, this argument provides a ranking specifying which SGP is preferable for being matched with the student.
+* **`sgp.content.areas`:** A progression of values that specifies the content areas to be looked at and the order in which the courses were taken.
+* **`sgp.panel.years`:** The progression of the years associated with the content area progression (`sgp.content.areas`) provided in the configuration, potentially allowing for skipped years, block schedules, etc.
+* **`sgp.grade.sequences`:** The grade progression associated with the content area and year progressions provided in the configuration. *'EOCT'* stands for 'End Of Course Test'.
+* **`sgp.panel.years.within`:** A vector of same length as the year progression (sgp.panel.years) indicating what observation is to be used for the individual student (when multiple observations exist within a single year)
+* **`sgp.exact.grade.progression`:** A Boolean argument (set to TRUE) indicating whether to run the EXACT configuration as written (rather than taking progressively restricted nested subsets of the configuration if FALSE).
+* **`sgp.calculate.simex`:** A Boolean argument indicating whether cohort referenced SIMEX adjustment analyses should be run as part of the analysis for this configuration.  Excluding the argument (or explicitly setting to NULL) has the same effect as setting it to FALSE. 
+* **`sgp.calculate.simex.baseline`:** A Boolean argument indicating whether baseline referenced SIMEX adjustment analyses should be run as part of the analysis for this configuration.  Excluding the argument (or explicitly setting to NULL) has the same effect as setting it to FALSE. 
+* **`sgp.norm.group.preference`:** Because a student can be potentially analyzed by more than one configuration, this argument provides a ranking specifying which SGP is preferable for being matched with the student in the [`combineSGP`](https://github.com/CenterForAssessment/SGP/blob/master/R/combineSGP.R) step.  *Lower numbers correspond with higher preference.*
+
+Note that `sgp.content.areas`, `sgp.panel.years`, and `sgp.grade.sequences` elements are all character strings, and their values correspond to levels found in the `CONTENT_AREA`, `YEAR`, and `GRADE` variables in the `Georgia_SGP@Data` slot respectively.  As an example, here is the [Mathematics II configuration script](https://github.com/CenterForAssessment/Georgia/blob/master/SGP_CONFIG/EOCT/2014/MATHEMATICS.R#L128) used to defined the 2014 SGP analyses:
 
 
 ```R
@@ -84,7 +87,7 @@ build itself). To create the Rdata object with the norm groups preferences utili
 [configToSGPNormGroup.R](https://github.com/CenterForAssessment/Georgia/blob/master/SGP_CONFIG/configToSGPNormGroup.R) in the 
 [SGP_CONFIG](https://github.com/CenterForAssessment/Georgia/tree/master/SGP_CONFIG/EOCT/2014) folder as follows:
 
-```
+```R
 source("configToSGPNormGroup.R")
 ```
 
@@ -96,11 +99,10 @@ The GA_SGP_Norm_Group_Preference can either be embedded into **SGPstateData** ma
 [SGP Package maintainers](https://github.com/CenterForAssessment/SGP#contributors) for inclusion in the package so that it is contained in **SGPstateData** when the package is loaded.
 
 
-#### 2. Create baseline and simex baseline coefficient matrices.
+#### 2. Create baseline and SIMEX baseline coefficient matrices.
 
-For the 2014 CRCT & EOCT Georgia will employ baseline referenced and simex adjusted baseline referenced SGPs. For most grade and content area analyses the coefficient matrices
-required to produce these results were produced prior to 2014. The following script creates baseline matrices for content areas and cohorts with adequate data or adequate
-case as well as baseline matrices for simex adjusted SGPs. 
+For the 2014 CRCT & EOCT Georgia will employ baseline referenced and SIMEX adjusted baseline referenced SGPs. For most grade and content area analyses the coefficient matrices required to produce these results were produced prior to 2014. The following script creates baseline matrices for content areas and cohorts with adequate data as well as baseline matrices for SIMEX adjusted SGPs. 
+
 
 ```R
 ####################################################################
@@ -119,23 +121,27 @@ require(SGP)
 
 load("Data/Georgia_SGP.Rdata")
 
-Georgia_Baseline_Matrices <- Georgia_SGP@SGP$Coefficient_Matrices[grep("BASELINE", names(Georgia_SGP@SGP$Coefficient_Matrices))]
-Georgia_SGP@SGP$Coefficient_Matrices <- Georgia_SGP@SGP$Coefficient_Matrices[-grep("BASELINE", names(Georgia_SGP@SGP$Coefficient_Matrices))]
- 
+# Extract/save the existing Baseline Matrices from the object first in order to create additional matrices.  
+# Then remove all baseline matrices from the object.
+Georgia_Baseline_Matrices <- 
+   Georgia_SGP@SGP$Coefficient_Matrices[grep("BASELINE", names(Georgia_SGP@SGP$Coefficient_Matrices))]
+Georgia_SGP@SGP$Coefficient_Matrices <- 
+   Georgia_SGP@SGP$Coefficient_Matrices[-grep("BASELINE", names(Georgia_SGP@SGP$Coefficient_Matrices))]
+
+###  Construct baseline analysis configuration lists for each content area and 
+
 ### GRADE_9_LIT
 
 my.baseline.config <- list(
 	list(  # 7,584 students #1
 		sgp.baseline.content.areas=c('ELA', 'READING', 'GRADE_9_LIT'),
 		sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012'),
-		# sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012', '2013'), #9503
 		sgp.baseline.grade.sequences=c(8,8, 'EOCT'),
 		sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'LAST_OBSERVATION', 'FIRST_OBSERVATION'),
 		sgp.baseline.grade.sequences.lags=c(0, 3)),
 	list(  # 4,399 students #2
 		sgp.baseline.content.areas=c('ELA', 'READING', 'ELA', 'READING', 'GRADE_9_LIT'),
 		sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012'),
-		# sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012', '2013'), # 6149
 		sgp.baseline.grade.sequences=c(7,7, 8,8, 'EOCT'),
 		sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'LAST_OBSERVATION', 'LAST_OBSERVATION', 'LAST_OBSERVATION', 'FIRST_OBSERVATION'),
 		sgp.baseline.grade.sequences.lags=c(0, 1, 0, 3)),
@@ -143,14 +149,12 @@ my.baseline.config <- list(
 	list(  # 4,882 students #7
 		sgp.baseline.content.areas=c('ELA', 'READING', 'GRADE_9_LIT'),
 		sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012'),
-		# sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012', '2013'), #6434
 		sgp.baseline.grade.sequences=c(7,7, 'EOCT'),
 		sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'LAST_OBSERVATION', 'FIRST_OBSERVATION'),
 		sgp.baseline.grade.sequences.lags=c(0, 1)),
 	list(  # 3,813 students #8
 		sgp.baseline.content.areas=c('ELA', 'READING', 'ELA', 'READING', 'GRADE_9_LIT'),
 		sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012'),
-		# sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012', '2013'), #5293
 		sgp.baseline.grade.sequences=c(6,6, 7,7, 'EOCT'),
 		sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'LAST_OBSERVATION', 'LAST_OBSERVATION', 'LAST_OBSERVATION', 'FIRST_OBSERVATION'),
 		sgp.baseline.grade.sequences.lags=c(0, 1, 0, 1))) # Continuous NO 8th grade ELA/Reading
@@ -166,6 +170,7 @@ GA_GRADE_9_LIT_Baseline_Matrices <- baselineSGP(
 		BACKEND="PARALLEL",
 		WORKERS=list(TAUS=20)))
 
+## Loop to investigate the N size and other info
 for (i in 1:length(GA_GRADE_9_LIT_Baseline_Matrices[[1]])) {
 	print(paste(GA_GRADE_9_LIT_Baseline_Matrices[[1]][[i]]@Version$Matrix_Information$N,
 	GA_GRADE_9_LIT_Baseline_Matrices[[1]][[i]]@Version$Date_Prepared,
@@ -181,7 +186,6 @@ my.baseline.config <- list(
 	list(  # 19,722 students #11
 		sgp.baseline.content.areas=c('GRADE_9_LIT', 'AMERICAN_LIT'),
 		sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012'),
-		# sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012', '2013'),
 		sgp.baseline.grade.sequences=c('EOCT', 'EOCT'),
 		sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'FIRST_OBSERVATION'),
 		sgp.baseline.grade.sequences.lags=3), # skip 2 years
@@ -189,7 +193,6 @@ my.baseline.config <- list(
 	list(  # 11,293 students #12
 		sgp.baseline.content.areas=c('ELA', 'READING', 'GRADE_9_LIT', 'AMERICAN_LIT'),
 		sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012'),
-		# sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012', '2013'),
 		sgp.baseline.grade.sequences=c(8,8, 'EOCT', 'EOCT'),
 		sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'LAST_OBSERVATION', 'LAST_OBSERVATION', 'FIRST_OBSERVATION'),
 		sgp.baseline.grade.sequences.lags=c(0, 1, 3))) # skip 2 years
@@ -225,27 +228,13 @@ my.baseline.config <- list(
 		sgp.baseline.grade.sequences.lags=4,
 		sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'FIRST_OBSERVATION')),
 
-	###  Only have 7th grade as of 2010, so could do 1 year skip with 1 cohort (2 if add in 2014 data)
-	# list(  #  students #64
-		# sgp.baseline.content.areas=c('SOCIAL_STUDIES', 'SOCIAL_STUDIES', 'US_HISTORY'),
-		# sgp.baseline.panel.years=c('2008', '2009', '2010', '2011', '2012', '2013'),
-		# sgp.baseline.grade.sequences=c('7', '8', 'EOCT'),
-		# sgp.baseline.grade.sequences.lags=c(1,3),
-		# sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'LAST_OBSERVATION', 'FIRST_OBSERVATION')),
-	# list(  #  students #66
-		# sgp.baseline.content.areas=c('SOCIAL_STUDIES', 'SOCIAL_STUDIES', 'US_HISTORY'),
-		# sgp.baseline.panel.years=c('2008', '2009', '2010', '2011', '2012', '2013'),
-		# sgp.baseline.grade.sequences=c('7', '8', 'EOCT'),
-		# sgp.baseline.grade.sequences.lags=c(1,2),
-		# sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'LAST_OBSERVATION', 'FIRST_OBSERVATION')),
-
 	list(  # 15,155 students #67
 		sgp.baseline.content.areas=c('ECONOMICS', 'US_HISTORY'),
 		sgp.baseline.panel.years=c('2008', '2009', '2010', '2011', '2012', '2013'),
 		sgp.baseline.grade.sequences=c('EOCT', 'EOCT'),
 		sgp.baseline.grade.sequences.lags=1,
 		sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'FIRST_OBSERVATION')),
-	# list(  # 924 students #68
+	# list(  # 924 students #68  TOO FEW STUDENTS - NOT RUN / MATRICES NOT KEPT
 		# sgp.baseline.content.areas=c('SOCIAL_STUDIES', 'ECONOMICS', 'US_HISTORY'),
 		# sgp.baseline.panel.years=c('2008', '2009', '2010', '2011', '2012', '2013'),
 		# sgp.baseline.grade.sequences=c('8', 'EOCT', 'EOCT'),
@@ -257,12 +246,6 @@ my.baseline.config <- list(
 		sgp.baseline.grade.sequences=c('EOCT', 'EOCT'),
 		sgp.baseline.grade.sequences.lags=2,
 		sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'FIRST_OBSERVATION')),
-	# list(  # 3,483 students #70 - REMOVE this is the only US Hist progression that works with TWO priors
-		# sgp.baseline.content.areas=c('SOCIAL_STUDIES', 'ECONOMICS', 'US_HISTORY'),
-		# sgp.baseline.panel.years=c('2008', '2009', '2010', '2011', '2012', '2013'),
-		# sgp.baseline.grade.sequences=c('8', 'EOCT', 'EOCT'),
-		# sgp.baseline.grade.sequences.lags=c(1,2),
-		# sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'LAST_OBSERVATION', 'FIRST_OBSERVATION')),
 
 	list(  # 12,060 students #73
 		sgp.baseline.content.areas=c('ECONOMICS', 'US_HISTORY'),
@@ -270,7 +253,6 @@ my.baseline.config <- list(
 		sgp.baseline.grade.sequences=c('EOCT', 'EOCT'),
 		sgp.baseline.grade.sequences.lags=0,
 		sgp.baseline.panel.years.within=c('FIRST_OBSERVATION', 'LAST_OBSERVATION')))
-		# sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'FIRST_OBSERVATION'))) # 10932
 
 GA_USHIST_Baseline_Matrices <- baselineSGP(
 	Georgia_SGP,
@@ -293,9 +275,15 @@ for (i in 1:length(GA_USHIST_Baseline_Matrices[[1]])) {
 }
 
 
-Georgia_Baseline_Matrices[["AMERICAN_LIT.BASELINE"]] <- c(Georgia_Baseline_Matrices[["AMERICAN_LIT.BASELINE"]], GA_AMERICAN_LIT_Baseline_Matrices[["AMERICAN_LIT.BASELINE"]])
-Georgia_Baseline_Matrices[["GRADE_9_LIT.BASELINE"]] <- c(Georgia_Baseline_Matrices[["GRADE_9_LIT.BASELINE"]], GA_GRADE_9_LIT_Baseline_Matrices[["GRADE_9_LIT.BASELINE"]])
-Georgia_Baseline_Matrices[["US_HISTORY.BASELINE"]] <- c(Georgia_Baseline_Matrices[["US_HISTORY.BASELINE"]], GA_USHIST_Baseline_Matrices[["US_HISTORY.BASELINE"]])
+##  Now combine the newly computed coefficient matrices with the previously existing ones.  
+##  Save and add into SGP object before running analyses AND needed to produce SIMEX coeffient matrices below.
+
+Georgia_Baseline_Matrices[["AMERICAN_LIT.BASELINE"]] <- 
+   c(Georgia_Baseline_Matrices[["AMERICAN_LIT.BASELINE"]], GA_AMERICAN_LIT_Baseline_Matrices[["AMERICAN_LIT.BASELINE"]])
+Georgia_Baseline_Matrices[["GRADE_9_LIT.BASELINE"]] <- 
+   c(Georgia_Baseline_Matrices[["GRADE_9_LIT.BASELINE"]], GA_GRADE_9_LIT_Baseline_Matrices[["GRADE_9_LIT.BASELINE"]])
+Georgia_Baseline_Matrices[["US_HISTORY.BASELINE"]] <- 
+   c(Georgia_Baseline_Matrices[["US_HISTORY.BASELINE"]], GA_USHIST_Baseline_Matrices[["US_HISTORY.BASELINE"]])
 
 save(Georgia_Baseline_Matrices, file="Georgia_Baseline_Matrices.Rdata")
 
@@ -307,7 +295,8 @@ save(Georgia_Baseline_Matrices, file="Georgia_Baseline_Matrices.Rdata")
 ###################################################################################################
 
 SGPstateData[["GA"]][["Baseline_splineMatrix"]][["Coefficient_Matrices"]] <- 
-  SGPstateData[["GA"]][["Baseline_splineMatrix"]][["Coefficient_Matrices"]][-grep("BASELINE.SIMEX", names(SGPstateData[["GA"]][["Baseline_splineMatrix"]][["Coefficient_Matrices"]]))]
+  SGPstateData[["GA"]][["Baseline_splineMatrix"]][["Coefficient_Matrices"]][
+  -grep("BASELINE.SIMEX", names(SGPstateData[["GA"]][["Baseline_splineMatrix"]][["Coefficient_Matrices"]]))]
 
 ### GRADE_9_LIT
 
@@ -421,8 +410,10 @@ my.baseline.config <- list(
 Georgia_SIMEX_Baseline_Matrices <- Georgia_Baseline_Matrices[grep("BASELINE.SIMEX", names(Georgia_Baseline_Matrices))]
 Georgia_Baseline_Matrices <- Georgia_Baseline_Matrices[-grep("BASELINE.SIMEX", names(Georgia_Baseline_Matrices))]
 
-Tmp_SIMEX_Baseline_Matrices <- c(GA_GRADE_9_LIT_SIMEX_Baseline_Matrices, GA_AMERICAN_LIT_SIMEX_Baseline_Matrices, GA_USHIST_SIMEX_Baseline_Matrices)
-SIMEX_Baseline_Matrices <- SGP:::mergeSGP(list(Coefficient_Matrices= Georgia_SIMEX_Baseline_Matrices), list(Coefficient_Matrices= Tmp_SIMEX_Baseline_Matrices))
+Tmp_SIMEX_Baseline_Matrices <- 
+   c(GA_GRADE_9_LIT_SIMEX_Baseline_Matrices, GA_AMERICAN_LIT_SIMEX_Baseline_Matrices, GA_USHIST_SIMEX_Baseline_Matrices)
+SIMEX_Baseline_Matrices <- 
+   SGP:::mergeSGP(list(Coefficient_Matrices= Georgia_SIMEX_Baseline_Matrices), list(Coefficient_Matrices= Tmp_SIMEX_Baseline_Matrices))
 
 SIMEX_Baseline_Matrices$Coefficient_Matrices$GRADE_9_LIT.BASELINE.SIMEX[[2]][[1]][[101]]@Version
 
@@ -430,8 +421,6 @@ Georgia_Baseline_Matrices <- c(Georgia_Baseline_Matrices, SIMEX_Baseline_Matrice
 
 save(Georgia_Baseline_Matrices, file="Georgia_Baseline_Matrices.Rdata")
 ```
-
-
 
 
 #### 3. Conduct CRCT SGP Analyses.
@@ -468,10 +457,10 @@ Georgia_SGP <- analyzeSGP(
 			sgp.projections.baseline=TRUE,
 			sgp.projections.lagged.baseline=TRUE,
 			simulate.sgps=TRUE,
-			calculate.simex=NULL, # TRUE or NULL (not FALSE!) - NULL now to avoid creating (unnecessary) Cohort referenced SIMEX
-			calculate.simex.baseline=TRUE, # TRUE or NULL (not FALSE!)
-			goodness.of.fit.print=FALSE, # Print all out once after running EOCTs
-			parallel.config=list(BACKEND="PARALLEL", WORKERS=list(PERCENTILES=12, BASELINE_PERCENTILES=12, PROJECTIONS=6, LAGGED_PROJECTIONS=6))) #TAUS=25, SIMEX=5
+			calculate.simex=NULL, # TRUE or NULL - NULL now to avoid creating (unnecessary) Cohort referenced SIMEX
+			calculate.simex.baseline=TRUE, # TRUE or NULL
+			goodness.of.fit.print="GROB", # Print all out once after running EOCTs
+			parallel.config=list(BACKEND="PARALLEL", WORKERS=list(PERCENTILES=12, BASELINE_PERCENTILES=12, PROJECTIONS=6, LAGGED_PROJECTIONS=6)))
 
 ### Save Results
 
@@ -498,7 +487,7 @@ load("Data/Georgia_SGP.Rdata")
 
 ### Load EOCT configurations
 require(SGP)
-setwd('/media/Data/Dropbox/Github_Repos/Projects/Georgia')
+setwd('Github_Repos/Projects/Georgia')
 
 source("SGP_CONFIG/EOCT/2014/ELA.R")
 source("SGP_CONFIG/EOCT/2014/SCIENCE.R")
@@ -531,9 +520,6 @@ Georgia_SGP <- analyzeSGP(
 		sgp.projections.baseline= FALSE,
 		sgp.projections.lagged.baseline=FALSE,
 		simulate.sgps = FALSE,
-		# calculate.sgps = FALSE,
-		# sgp.use.my.coefficient.matrices = TRUE,
-		# goodness.of.fit.print=FALSE,
 		calculate.simex = TRUE,
 		parallel.config=list(BACKEND='PARALLEL', WORKERS=list(SIMEX=15, TAUS=15)))
 
@@ -550,14 +536,12 @@ GA_EOCT.config <- c(
 		PHYSICAL_SCIENCE_2014.config,
 		US_HISTORY_2014.config)
 
-# load('/home/avi/Georgia_Baseline_Matrices.Rdata' )
+# load('Georgia_Baseline_Matrices.Rdata' )
 SGPstateData[["GA"]][["Baseline_splineMatrix"]][["Coefficient_Matrices"]] <- Georgia_Baseline_Matrices
 
 ### Replace original baseline matrices with updated matrices (original + additional US Hist and ELA progressions)
 Georgia_SGP@SGP$Coefficient_Matrices <- Georgia_SGP@SGP$Coefficient_Matrices[-grep("BASELINE", names(Georgia_SGP@SGP$Coefficient_Matrices))]
 # Georgia_SGP@SGP$Coefficient_Matrices <- c(Georgia_SGP@SGP$Coefficient_Matrices, Georgia_Baseline_Matrices)
-
-setwd('/media/Data/Dropbox')
 
 ### analyzeSGP
 
@@ -577,38 +561,210 @@ Georgia_SGP <- analyzeSGP(
 		parallel.config=list(BACKEND="PARALLEL", WORKERS=list(BASELINE_PERCENTILES=6, PROJECTIONS=3, LAGGED_PROJECTIONS=2)))
 
 save(Georgia_SGP, file="Georgia_SGP.Rdata")
+```
 
+#### 5. Combine 2014 Results into the Longitudinal data in the Georgia_SGP object.
+
+```R
 ### combineSGP
+
+#  Add Norm Group Preferences if they have not been submitted to SGPstateData: 
+SGPstateData[["GA"]][["SGP_Norm_Group_Preference"]] <- GA_SGP_Norm_Group_Preference
 
 Georgia_SGP <- combineSGP(Georgia_SGP, years='2014')
 
 ### Save results
-save(Georgia_SGP, file="Georgia_SGP.Rdata")
+save(Georgia_SGP, file="Data/Georgia_SGP.Rdata")
 
 
 ### summarizeSGP (Produces aggregate tables)
 
 Georgia_SGP <- summarizeSGP(Georgia_SGP, parallel.config=list(BACKEND="PARALLEL", WORKERS=list(SUMMARY=20)))
+#  Extract and save the summary tables seperately
 
+Georgia_Summary <- Georgia_SGP@Summary
+save(Georgia_Summary, file="Data/Georgia_Summary_2014.Rdata")
+
+Georgia_SGP@Summary <- NULL
 
 ### outputSGP
 
 outputSGP(Georgia_SGP, output.type=c("LONG_Data", "LONG_FINAL_YEAR_Data"))
 
-
-### Save results
-
-save(Georgia_SGP, file="Data/Georgia_SGP.Rdata")
 ```
 
 
-
-
-
-
-#### 5. Export formatted data from Georgia_SGP object.
+#### 6. Export formatted data from Georgia_SGP object.
 
 ```R
+######################################################################################
+###
+### Script to produce formatted text output for Georgia from annual long data
+###
+######################################################################################
+
+### Load packages
+
+require(SGP)
+require(data.table)
+
+### Load data
+setwd('Georgia')
+
+load("Data/Georgia_SGP.Rdata")
+load("Data/Georgia_SGP_LONG_Data_2014.Rdata")
+
+### Variables to output
+variables.to.output <- c("VALID_CASE", "GTID", "SCHOOL_YEAR", "SUBJECT_CODE", "YEAR_WITHIN", "GRADE", "GRADE_REPORTED", "SCALE_SCORE", "SCALE_SCORE_PRIOR_STANDARDIZED",
+"ADMINISTRATION_PERIOD", "FIRST_OBSERVATION", "LAST_OBSERVATION", "PERFORMANCE_LEVEL", "SR_SYSTEM_ID", "SCHOOL_NUMBER", "ADMIN_INVALIDATION", "ADMIN_TYPE", "MATCH_STATUS",
+"RACE_CODE", "GENDER_CODE", "ED", "SWD", "LEP", "GIFT", "BIRTH_DATE", "LAST_NAME", "FIRST_NAME", "MIDDLE_NAME",
+"SGP_NORM_GROUP", "SGP", "SGP_SIMEX", "SGP_LEVEL", "SGP_STANDARD_ERROR", "SGP_NORM_GROUP_SCALE_SCORES", 
+"SGP_NORM_GROUP_BASELINE", "SGP_BASELINE", "SGP_SIMEX_BASELINE", "SGP_LEVEL_BASELINE", "SGP_NORM_GROUP_BASELINE_SCALE_SCORES", 
+"SGP_NORM_GROUP_FINAL", "SGP_FINAL", "SGP_SIMEX_FINAL", "SGP_LEVEL_FINAL", "SGP_SIMEX_LEVEL_FINAL", "SGP_NORM_GROUP_FINAL_SCALE_SCORES",
+"SCHOOL_YEAR_PRIOR_1", "SUBJECT_CODE_PRIOR_1", "SCALE_SCORE_PRIOR_1", "PERFORMANCE_LEVEL_PRIOR_1", "GRADE_PRIOR_1", "ADMINISTRATION_PERIOD_PRIOR_1",
+"SCHOOL_YEAR_PRIOR_2", "SUBJECT_CODE_PRIOR_2", "SCALE_SCORE_PRIOR_2", "PERFORMANCE_LEVEL_PRIOR_2", "GRADE_PRIOR_2", "ADMINISTRATION_PERIOD_PRIOR_2", 
+"SCHOOL_YEAR_PRIOR_3", "SUBJECT_CODE_PRIOR_3", "SCALE_SCORE_PRIOR_3", "PERFORMANCE_LEVEL_PRIOR_3", "GRADE_PRIOR_3", "ADMINISTRATION_PERIOD_PRIOR_3",
+"SCHOOL_YEAR_PRIOR_4", "SUBJECT_CODE_PRIOR_4", "SCALE_SCORE_PRIOR_4", "PERFORMANCE_LEVEL_PRIOR_4", "GRADE_PRIOR_4", "ADMINISTRATION_PERIOD_PRIOR_4")
+
+### Subset out relevant variables
+
+tmp.long.data <- subset(Georgia_SGP_LONG_Data_2014, select=intersect(variables.to.output, names(Georgia_SGP_LONG_Data_2014)))
+
+# ### Clean up ADMINISTRATION_PERIOD - Changed in Georgia_SGP@Data and Georgia_SGP_LONG_Data_2014 output, so not needed anymore
+# tmp.long.data[, ADMINISTRATION_PERIOD := paste(YEAR_WITHIN, ADMINISTRATION_PERIOD, sep=": ")]
+
+###		Create SGP_*_FINAL Variables
+###		Start with baseline SGPs and then fill in missings (EOCT Math subjects) with cohort referenced SGPs
+
+tmp.long.data[, SGP_FINAL := SGP_BASELINE]
+tmp.long.data[which(is.na(SGP_FINAL)), SGP_FINAL := SGP]
+
+tmp.long.data[, SGP_SIMEX_FINAL := SGP_SIMEX_BASELINE]
+tmp.long.data[which(is.na(SGP_FINAL)), SGP_FINAL := SGP_SIMEX]
+
+tmp.long.data[, SGP_LEVEL_FINAL := SGP_LEVEL_BASELINE]
+tmp.long.data[which(is.na(SGP_LEVEL_FINAL)), SGP_LEVEL_FINAL := SGP_LEVEL]
+
+tmp.long.data[, SGP_SIMEX_LEVEL_FINAL := ordered(
+   findInterval(SGP_SIMEX_FINAL, SGPstateData[["GA"]][["Growth"]][["Cutscores"]][["Cuts"]]), labels=c("Low", "Typical", "High"))]
+
+tmp.long.data[, SGP_NORM_GROUP_FINAL := SGP_NORM_GROUP_BASELINE]
+tmp.long.data[which(is.na(SGP_NORM_GROUP_FINAL)), SGP_NORM_GROUP_FINAL := SGP_NORM_GROUP]
+
+tmp.long.data[, SGP_NORM_GROUP_FINAL_SCALE_SCORES := SGP_NORM_GROUP_BASELINE_SCALE_SCORES]
+tmp.long.data[which(is.na(SGP_NORM_GROUP_FINAL_SCALE_SCORES)), SGP_NORM_GROUP_FINAL_SCALE_SCORES := SGP_NORM_GROUP_SCALE_SCORES]
+
+
+### Split SGP_NORM_GROUP_FINAL
+my.tmp.split <- strsplit(as.character(tmp.long.data$SGP_NORM_GROUP_FINAL), "; ")
+
+
+### YEAR Prior
+tmp.long.data$SCHOOL_YEAR_PRIOR_1 <- sapply(strsplit(sapply(my.tmp.split, function(x) rev(x)[2]), "/"), '[', 1)
+tmp.long.data$SCHOOL_YEAR_PRIOR_2 <- sapply(strsplit(sapply(my.tmp.split, function(x) rev(x)[3]), "/"), '[', 1)
+tmp.long.data$SCHOOL_YEAR_PRIOR_3 <- sapply(strsplit(sapply(my.tmp.split, function(x) rev(x)[4]), "/"), '[', 1)
+tmp.long.data$SCHOOL_YEAR_PRIOR_4 <- sapply(strsplit(sapply(my.tmp.split, function(x) rev(x)[5]), "/"), '[', 1)
+
+### SUBJECT_CODE Prior
+tmp.long.data$SUBJECT_CODE_PRIOR_1 <- sapply(sapply(strsplit(sapply(strsplit(
+   sapply(my.tmp.split, function(x) rev(x)[2]), "/"), '[', 2), "_"), head, -1), paste, collapse="_")
+tmp.long.data$SUBJECT_CODE_PRIOR_2 <- sapply(sapply(strsplit(sapply(strsplit(
+   sapply(my.tmp.split, function(x) rev(x)[3]), "/"), '[', 2), "_"), head, -1), paste, collapse="_")
+tmp.long.data$SUBJECT_CODE_PRIOR_3 <- sapply(sapply(strsplit(sapply(strsplit(
+   sapply(my.tmp.split, function(x) rev(x)[4]), "/"), '[', 2), "_"), head, -1), paste, collapse="_")
+tmp.long.data$SUBJECT_CODE_PRIOR_4 <- sapply(sapply(strsplit(sapply(strsplit(
+   sapply(my.tmp.split, function(x) rev(x)[5]), "/"), '[', 2), "_"), head, -1), paste, collapse="_")
+
+### GRADE Prior
+tmp.long.data$GRADE_PRIOR_1 <- sapply(strsplit(sapply(strsplit(
+   sapply(my.tmp.split, function(x) rev(x)[2]), "/"), '[', 2), "_"), tail, 1)
+tmp.long.data$GRADE_PRIOR_2 <- sapply(strsplit(sapply(strsplit(
+   sapply(my.tmp.split, function(x) rev(x)[3]), "/"), '[', 2), "_"), tail, 1)
+tmp.long.data$GRADE_PRIOR_3 <- sapply(strsplit(sapply(strsplit(
+   sapply(my.tmp.split, function(x) rev(x)[4]), "/"), '[', 2), "_"), tail, 1)
+tmp.long.data$GRADE_PRIOR_4 <- sapply(strsplit(sapply(strsplit(
+   sapply(my.tmp.split, function(x) rev(x)[5]), "/"), '[', 2), "_"), tail, 1)
+
+### SCALE_SCORE Prior
+my.tmp.split.scale_score <- strsplit(tmp.long.data$SGP_NORM_GROUP_FINAL_SCALE_SCORES, "; ")
+tmp.long.data$SCALE_SCORE_PRIOR_1 <- sapply(my.tmp.split.scale_score, function(x) rev(x)[2])
+tmp.long.data$SCALE_SCORE_PRIOR_2 <- sapply(my.tmp.split.scale_score, function(x) rev(x)[3])
+tmp.long.data$SCALE_SCORE_PRIOR_3 <- sapply(my.tmp.split.scale_score, function(x) rev(x)[4])
+tmp.long.data$SCALE_SCORE_PRIOR_4 <- sapply(my.tmp.split.scale_score, function(x) rev(x)[5])
+
+
+###  PERFORMANCE_LEVEL Prior
+
+## Create all 4 PERFORMANCE_LEVEL PRIOR vars as NA vectors
+tmp.long.data[, paste("PERFORMANCE_LEVEL_PRIOR", 1:4, sep="_") := factor(NA)]
+
+## Fill in the 1st Prior PERFORMANCE_LEVEL info for CRCT and EOCT.  2nd - 4th Priors will all be CRCT
+tmp.long.data[which(GRADE_PRIOR_1 != "EOCT"), PERFORMANCE_LEVEL_PRIOR_1 := 
+	ordered(findInterval(as.numeric(SCALE_SCORE_PRIOR_1), c(800, 850)), 
+	labels=c("Does Not Meet Expectations", "Meets Expectations", "Exceeds Expectations"))]
+tmp.long.data[which(GRADE_PRIOR_1 == "EOCT"), PERFORMANCE_LEVEL_PRIOR_1 := 
+	ordered(findInterval(SCALE_SCORE_PRIOR_1, c(400, 450)), 
+	labels=c("Does Not Meet Expectations", "Meets Expectations", "Exceeds Expectations"))]
+
+tmp.long.data[which(GRADE_PRIOR_2 != "EOCT"), PERFORMANCE_LEVEL_PRIOR_2 := 
+	ordered(findInterval(as.numeric(SCALE_SCORE_PRIOR_2), c(800, 850)), 
+	labels=c("Does Not Meet Expectations", "Meets Expectations", "Exceeds Expectations"))]
+## 2nd -> 4th Priors will all be CRCT
+# tmp.long.data[which(GRADE == "EOCT"), PERFORMANCE_LEVEL_PRIOR_2 := 
+	# ordered(findInterval(SCALE_SCORE_PRIOR_2, c(400, 450)), 
+	# labels=c("Does Not Meet Expectations", "Meets Expectations", "Exceeds Expectations"))]
+
+tmp.long.data[which(GRADE_PRIOR_3 != "EOCT"), PERFORMANCE_LEVEL_PRIOR_3 := 
+	ordered(findInterval(as.numeric(SCALE_SCORE_PRIOR_3), c(800, 850)), 
+	labels=c("Does Not Meet Expectations", "Meets Expectations", "Exceeds Expectations"))]
+
+tmp.long.data[which(GRADE_PRIOR_4 != "EOCT"), PERFORMANCE_LEVEL_PRIOR_4 := 
+	ordered(findInterval(as.numeric(SCALE_SCORE_PRIOR_4), c(800, 850)), 
+	labels=c("Does Not Meet Expectations", "Meets Expectations", "Exceeds Expectations"))]
+
+
+### ADMINISTRATION_PERIOD_PRIOR_* Prior
+
+tmp.admin.period <- Georgia_SGP@Data[, 
+   c(key(Georgia_SGP@Data)[1:4], "GRADE", "ADMINISTRATION_PERIOD", "SCALE_SCORE"), with=FALSE][VALID_CASE=="VALID_CASE" & GRADE=="EOCT"]
+setnames(tmp.admin.period, c("CONTENT_AREA", "YEAR", "GRADE", "ID", "ADMINISTRATION_PERIOD", "SCALE_SCORE"), 
+	c("SUBJECT_CODE_PRIOR_1", "SCHOOL_YEAR_PRIOR_1", "GRADE_PRIOR_1", "GTID", "ADMINISTRATION_PERIOD_PRIOR_1", "SCALE_SCORE_PRIOR_1"))
+
+tmp.admin.period[, SCALE_SCORE_PRIOR_1 := as.character(SCALE_SCORE_PRIOR_1)]
+
+## Remove the "LAST_OBSERVATION" for within year repeaters that had the exact same score in both Admin Periods
+setkeyv(tmp.admin.period, c("GTID", "SUBJECT_CODE_PRIOR_1", "SCHOOL_YEAR_PRIOR_1", "GRADE_PRIOR_1", 
+   "SCALE_SCORE_PRIOR_1", "ADMINISTRATION_PERIOD_PRIOR_1", "VALID_CASE"))
+setkeyv(tmp.admin.period, c("GTID", "SUBJECT_CODE_PRIOR_1", "SCHOOL_YEAR_PRIOR_1", "GRADE_PRIOR_1", 
+   "SCALE_SCORE_PRIOR_1", "VALID_CASE"))
+tmp.admin.period <- tmp.admin.period[which(!duplicated(tmp.admin.period))]
+
+setkeyv(tmp.long.data, c("GTID", "SUBJECT_CODE_PRIOR_1", "SCHOOL_YEAR_PRIOR_1", "GRADE_PRIOR_1", 
+   "SCALE_SCORE_PRIOR_1", "VALID_CASE"))
+
+tmp.long.data <- merge(tmp.long.data, tmp.admin.period, all.x=TRUE)
+
+tmp.long.data[which(!is.na(GRADE_PRIOR_1) & is.na(ADMINISTRATION_PERIOD_PRIOR_1)), 
+   ADMINISTRATION_PERIOD_PRIOR_1 := "2: SPRING"]
+   
+table(tmp.long.data$ADMINISTRATION_PERIOD_PRIOR_1, tmp.long.data$ADMINISTRATION_PERIOD, tmp.long.data$SCHOOL_YEAR_PRIOR_1)
+
+tmp.long.data[, paste("ADMINISTRATION_PERIOD_PRIOR", 2:4, sep="_") := as.character(NA)]
+
+tmp.long.data[which(!is.na(GRADE_PRIOR_2)), ADMINISTRATION_PERIOD_PRIOR_2 := "2: SPRING"]
+tmp.long.data[which(!is.na(GRADE_PRIOR_3)), ADMINISTRATION_PERIOD_PRIOR_3 := "2: SPRING"]
+tmp.long.data[which(!is.na(GRADE_PRIOR_4)), ADMINISTRATION_PERIOD_PRIOR_4 := "2: SPRING"]
+
+Georgia_SGP_Data_LONG_2014_FORMATTED <- tmp.long.data[, variables.to.output, with=FALSE]
+setkeyv(Georgia_SGP_Data_LONG_2014_FORMATTED, c("VALID_CASE", "SUBJECT_CODE", "SCHOOL_YEAR", "GTID", "YEAR_WITHIN"))
+
+
+### Save results
+
+save(Georgia_SGP_Data_LONG_2014_FORMATTED, file="Data/Georgia_SGP_Data_LONG_2014_FORMATTED.Rdata")
+write.table(Georgia_SGP_Data_LONG_2014_FORMATTED, file="Data/Georgia_SGP_Data_LONG_2014_FORMATTED.txt", 
+   sep="|", row.names=FALSE, na="", quote=FALSE)
+
 ```
 
 

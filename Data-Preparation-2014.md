@@ -301,7 +301,7 @@ where SCHOOL_YEAR='2014'
 
 After text data from the Information Technology department has been cleaned using the above SQL script, a pipe delimited text file is out and
 needs to be read into [R](http://www.r-project.org/) in order to create an [R](http://www.r-project.org/) based data set to be used for 
-SGP calculations. The [R](http://www.r-project.org/) script below reads pipe delimited data into and and variable by variable tidies up the
+SGP calculations. The [R](http://www.r-project.org/) script below reads pipe delimited data into `R` and variable by variable tidies up the
 data for subsequent analysis in the SGP package.
 
 
@@ -424,3 +424,31 @@ LAST_OBSERVATION|LAST_OBSERVATION|other - time|Indicator whether record is last 
 SCHOOL_ENROLLMENT_STATUS|SCHOOL_ENROLLMENT_STATUS|institution_inclusion|School inclusion/accountability indicator||
 DISTRICT_ENROLLMENT_STATUS|DISTRICT_ENROLLMENT_STATUS|institution_inclusion|District inclusion/accountability indicator||
 STATE_ENROLLMENT_STATUS|STATE_ENROLLMENT_STATUS|institution_inclusion|State inclusion/accountability indicator||
+
+#### The `prepareSGP` Step - Combining 2014 Data with Existing SGP Object
+
+Once we have the cleaned and prepared data for the latest annual SGP analysis, we must now combine the new data into the existing SGP object.  This is accomplished using the `prepareSGP` function (or `prepareSGP` step of a higher-level wrapper function such as `updateSGP` or `abcSGP`).  In 2014 we accomplished this by first "preparing" a new, temporary SGP object from the 2014 data and then using the `rbind.fill` function from the `plyr` package to combine the two longitudinal data sets.
+
+```R
+###############################################################################################
+###
+###   Update the SGP object with the 2014 data
+###
+###############################################################################################
+
+## Load the SGP object including up to 2013 Analyses
+load('../Georgia_SGP.Rdata')
+
+##  Run prepareSGP on the new data to format and rename the data appropriately
+GA_2014 <- prepareSGP(Georgia_Data_LONG_2014)
+sgp.key <- key(Georgia_SGP@Data)
+
+##  Combine the two longitudinal data sets in @Data slots
+Georgia_SGP@Data <- data.table(rbind.fill(Georgia_SGP@Data, GA_2014@Data), key=sgp.key)
+
+##  Run prepareSGP one more time to ensure data readiness
+Georgia_SGP <- prepareSGP(Georgia_SGP)
+
+save(Georgia_SGP, file="Data/Georgia_SGP.Rdata")
+
+```
