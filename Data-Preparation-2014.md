@@ -425,9 +425,97 @@ SCHOOL_ENROLLMENT_STATUS|SCHOOL_ENROLLMENT_STATUS|institution_inclusion|School i
 DISTRICT_ENROLLMENT_STATUS|DISTRICT_ENROLLMENT_STATUS|institution_inclusion|District inclusion/accountability indicator||
 STATE_ENROLLMENT_STATUS|STATE_ENROLLMENT_STATUS|institution_inclusion|State inclusion/accountability indicator||
 
+### Teacher - student linkage data
+
+Note that these data were not available during the original data cleaning.  In future years it may be available at the same time, in which case the merging of instructor data into the SGP object (see [data summarization section](#merge-supplementary-instructor-data) below) can take place at the same time as the next step using the `updateSGP` function.  It may also be possible to conduct much of the data cleaning shown here in `SQL` rather than in `R`.
+
+```R
+###################################################################################
+###
+### Creation of Long Teacher Data files - December 2014
+###
+###################################################################################
+
+### Load packages
+
+require(SGP)
+require(data.table)
+require(plyr)
+
+setwd('/home/avi/SGP_Projects/Georgia')
+
+### Load data
+
+my.col.classes <- c(rep("character", 26), "integer", "integer")
+
+GA_INSTRUCTOR_2014 <- fread(
+  "Data/Base_Files/2014_Teacher_SIMEX_SGP_multiple_Teachers.txt", sep="|", 
+  header=TRUE, colClasses=my.col.classes)
+
+
+### Clean up variable names
+
+my.variable.names <- c("FISCAL_YEAR", 
+  "DISTRICT_NUMBER", "DISTRICT_NAME", "SCHOOL_NUMBER", "SCHOOL_NAME", "TEACHER_NAME", "INSTRUCTOR_NUMBER", 
+  "CONTENT_AREA", "CONTENT_AREA_DESC", "CONTENT_AREA_SECTION", 
+  "STUDENT_NAME", "YEAR", "ID", "UNIQUE_ID", "GRADE", "ADMIN_TYPE", 
+  "SCALE_SCORE", "ACHIEVEMENT_LEVEL", "SCALE_SCORE_PRIOR_1", "ACHIEVEMENT_LEVEL_PRIOR_1",
+	"RACE_CODE", "GENDER_CODE", "ED", "SWD", "LEP", "Primaryfirst", "SGP_SIMEX", "SGP_SIMEX_BASELINE")
+
+setnames(GA_INSTRUCTOR_2014, my.variable.names)
+
+
+### Create INSTRUCTOR_FIRST_NAME and INSTRUCTOR_LAST_NAME
+
+my.tmp <- strsplit(as.character(GA_INSTRUCTOR_2014$TEACHER_NAME), ",")
+my.tmp.first_name <- factor(sapply(my.tmp, '[', 2))
+levels(my.tmp.first_name) <- sapply(sapply(strsplit(levels(my.tmp.first_name), " "), '[', 2), capwords)
+my.tmp.last_name <- factor(sapply(my.tmp, '[', 1))
+levels(my.tmp.last_name) <- sapply(levels(my.tmp.last_name), capwords)
+GA_INSTRUCTOR_2014[, INSTRUCTOR_FIRST_NAME := as.character(my.tmp.first_name)]
+GA_INSTRUCTOR_2014[, INSTRUCTOR_LAST_NAME  := as.character(my.tmp.last_name)]
+
+
+### Create YEAR_WITHIN Varaible
+
+GA_INSTRUCTOR_2014[, YEAR_WITHIN := "Spring"]
+
+table(GA_INSTRUCTOR_2014$CONTENT_AREA, GA_INSTRUCTOR_2014$CONTENT_AREA_DESC)
+setnames(GA_INSTRUCTOR_2014, "CONTENT_AREA_DESC", "ADMIN_PERIOD")
+
+GA_INSTRUCTOR_2014[which(ADMIN_PERIOD %in% c("Spring", "Winter")), YEAR_WITHIN := ADMIN_PERIOD]
+
+GA_INSTRUCTOR_2014[, YEAR_WITHIN := as.factor(YEAR_WITHIN)]
+levels(GA_INSTRUCTOR_2014$YEAR_WITHIN) <- c("2", "1")
+GA_INSTRUCTOR_2014[, YEAR_WITHIN := as.character(YEAR_WITHIN)]
+
+GA_INSTRUCTOR_2014[,INSTRUCTOR_ENROLLMENT_STATUS:=factor(1, levels=0:1, labels=c("Enrolled Instructor: No", "Enrolled Instructor: Yes"))]
+GA_INSTRUCTOR_2014 <- GA_INSTRUCTOR_2014[, list(CONTENT_AREA, YEAR, YEAR_WITHIN, ID, DISTRICT_NUMBER, DISTRICT_NAME, SCHOOL_NUMBER, SCHOOL_NAME,  INSTRUCTOR_NUMBER, INSTRUCTOR_FIRST_NAME, INSTRUCTOR_LAST_NAME, INSTRUCTOR_ENROLLMENT_STATUS)]
+
+###  Set up SCHOOL_NUMBER to match @Data
+
+GA_INSTRUCTOR_2014$SCHOOL_NUMBER <- as.numeric(GA_INSTRUCTOR_2014$DISTRICT_NUMBER)*10000 + as.numeric(GA_INSTRUCTOR_2014$SCHOOL_NUMBER)
+GA_INSTRUCTOR_2014[which(as.numeric(DISTRICT_NUMBER) > 1000), SCHOOL_NUMBER := as.numeric(DISTRICT_NUMBER)]
+GA_INSTRUCTOR_2014[, SCHOOL_NUMBER := as.character(SCHOOL_NUMBER)]
+
+
+### Remove duplicates
+
+setkey(GA_INSTRUCTOR_2014, CONTENT_AREA, YEAR, YEAR_WITHIN, INSTRUCTOR_NUMBER, ID)
+GA_INSTRUCTOR_2014 <- unique(GA_INSTRUCTOR_2014)
+setkey(GA_INSTRUCTOR_2014, ID, CONTENT_AREA, YEAR)
+
+GA_INSTRUCTOR_2014[, VALID_CASE := "VALID_CASE"]
+
+### Save results
+save(GA_INSTRUCTOR_2014, file="Data/Base_Files/GA_INSTRUCTOR_2013-14.Rdata")
+
+```
+
+
 #### The `prepareSGP` Step - Combining 2014 Data with Existing SGP Object
 
-Once we have the cleaned and prepared data for the latest annual SGP analysis, we must now combine the new data into the existing SGP object.  This is accomplished using the `prepareSGP` function (or `prepareSGP` step of a higher-level wrapper function such as `updateSGP` or `abcSGP`).  In 2014 we accomplished this by first "preparing" a new, temporary SGP object from the 2014 data and then using the `rbind.fill` function from the `plyr` package to combine the two longitudinal data sets.
+Once we have the cleaned and prepared data for the latest annual SGP analysis, we must now combine the new data into the existing SGP object.  In 2014 we accomplished this with a two step process using the `prepareSGP` function: first "preparing" a new, temporary SGP object from the 2014 data in order to format it properly, and then using the `rbind.fill` function from the `plyr` package to combine the two longitudinal data sets.
 
 ```R
 ###############################################################################################
@@ -435,6 +523,9 @@ Once we have the cleaned and prepared data for the latest annual SGP analysis, w
 ###   Update the SGP object with the 2014 data
 ###
 ###############################################################################################
+
+require(SGP)
+require(plyr)
 
 ## Load the SGP object including up to 2013 Analyses
 load('../Georgia_SGP.Rdata')
@@ -452,3 +543,16 @@ Georgia_SGP <- prepareSGP(Georgia_SGP)
 save(Georgia_SGP, file="Data/Georgia_SGP.Rdata")
 
 ```
+
+Although this was accomplished using the two-step process, the `updateSGP` function could also be used with only the `prepareSGP` step specified.  This was attempted in 2014, but the function took almost an hour to complete.  However, upon review this was probably due to the default argument `save.intermediate.results=TRUE`.  If that argument is set to `FALSE` it would likely take much less time and accomplish the entire process in a single step:
+
+```R
+Georgia_SGP <- updateSGP(
+  what_sgp_object=Georgia_SGP,
+  with_sgp_data_LONG=Georgia_Data_LONG_2014,
+  steps="prepareSGP",
+  save.intermediate.results=FALSE)
+```
+
+Note that if the `INSTRUCTOR_NUMBER` data set is available at this time it can also be added using the `with_sgp_data_INSTRUCTOR_NUMBER=` argument to the code above.
+
