@@ -1,16 +1,58 @@
 ### 2014 SGP Analyses
 
-For the 2014 Georgia SGP analyses, we are following an analyses work flow established in previous years that includes the following 6 steps:
+For the 2014 Georgia SGP analyses, we are following an analyses work flow established in previous years that includes the following 7 steps:
 
-1. Create annual SGP configurations for EOCT analyses as well as the associated norm group preferences included in SGPstateData.
-2. Create any baseline matrices and simex baseline coefficient matrices needed for new content areas sequences.
-3. Conduct CRCT SGP Analyses.
-4. Conduct EOCT SGP Analyses.
-5. Combine results into longitudinal data set, summarize results and output unformatted data.
-6. Export formatted data from Georgia_SGP object.
+1. Update the Georgia meta-data elements in `SGPstateData`.
+2. Create annual SGP configurations for EOCT analyses as well as the associated norm group preferences included in `SGPstateData`.
+3. Create any baseline matrices and simex baseline coefficient matrices needed for new content areas sequences.
+4. Conduct CRCT SGP Analyses.
+5. Conduct EOCT SGP Analyses.
+6. Combine results into the master longitudinal data set, summarize results and output unformatted data.
+7. Export formatted data from Georgia_SGP object.
+
+#### 1. Update the Georgia entry in `SGPstateData`.
+
+The use of higher level functions included in the SGP package (e.g. `analyzeSGP`) requires the availability of state assessment specific information.  This meta-data is compiled in a `R` object named `SGPstateData` that is housed in the package.  The required updates for the 2014 analyses included *a)* the additions of knots and boundaries, proficiency level cutscores, and conditional standard errors of measurement (CSEMs) for Analytic Geometry, *b)* adding a new variable to the Variable Name Lookup table, and *c)* addubg thge updated norm group preferences object.
+
+##### Calculation and addition of knots and boundaries
+
+Calculation of SGPs includes the use of cubic B-spline basis functions to more adequately model the heteroscedasticity and non-linearity found in assessment data.  These functions require the selection of boundary and interior knots.  Boundary knots are end points outside of the scale score distribution that anchor the B-spline basis.  These are generally selected by extending the range of scale scores by 10%.  That is, they are defined as lying 10% below the lowest obtainable (or observed) scale score (LOSS) and 10% above the highest obtainable scale score (HOSS).  The interior knots are the *internal* breakpoints that define the spline.  The default choice in the `SGP` package [@sgp2014] is to select the 20<sup>th</sup>, 40<sup>th</sup>, 60<sup>th</sup> and 80<sup>th</sup> quantiles of the observed scale score distribution.
+
+In general the knots and boundaries are computed from a distribution comprised of several years of test data (i.e. multiple cohorts) so that any irregularities in a single year are smoothed out.  Subsequent annual analyses use these same knots and boundaries as well.  All defaults were used to compile the knots and boundaries for Georgia from the CRCT and EOCT tests in previous years, and were also used in 2014 to compute the Analytic Geometry knots and boundaries.  ***New knots and boundaries will be required for Georgia Milestones assessments beginning in 2016 at which point they will be used as the dependent variables in the quantile regressions.***
+
+```R
+###   Calculate Knots and Boundaries For ANALYTIC_GEOMETRY
+
+createKnotsBoundaries(Georgia_SGP@Data[CONTENT_AREA=='ANALYTIC_GEOMETRY'])
+
+```
+
+The output from this was then manually added to the SGPstateData.R file and [committed to Github](https://github.com/CenterForAssessment/SGPstateData/commit/403b3942caf51bec7aef578af092ea964f7c642d).  Note that these knots and boundaries were not used in the 2014 analyses becuase this was the first year in which the Analytic Geometry test was administered.  Given that they were not used, and the fact that this calculation ***only a single year of data***, it may be necessary to recalculate them next year and change them in `SGPstateData` if they values are quite different (small changes would likely not have a large impact on analyses going forward).
+
+#####  Proficiency level cutscores
+
+Cutscores, which are set by the GaDOE, are mainly required for student growth projections, which were not computed as part of the 2014 analyses.^[Projections were not included in the 2014 analyses due to the switch to Georgia Milestones Assessments in 2015.  Student Growth Projections assume consistency in assessment programs, and would therefore would be nonsensical to project progress toward tests that will never be taken.]  However, they will likely be used in future years and so were added at this point. 
+
+##### Conditional standard errors of measurement (CSEMs)
+
+The calculation of SIMEX adjusted student growth percentiles requires the availability of the standard errors of measurement.  The CSEM data for all other content areas had been compiled and added in previous years, but were required for Analytic Geometry in this initial year of testing.  Raw CSEM data was provided by GaDOE in spreadsheets and the NCIEA compiled this into an appropriate `R` data object for inclusion in the `SGPstateData` file.  See the Github change commit [here](https://github.com/CenterForAssessment/SGPstateData/commit/d5afb5509511397cc29a5de346bd65c874b8ad27).  The base file "AGE CSEMs Spring 2014.txt" was read into R and then `rbind` was used to add it to the existing CSEM data base - "Georgia_CSEM.Rdata" and saved.  That file is then automatically included when `SGPstateData` is compiled.
+
+##### The "Variable Name Lookup" table
+
+The `SGPstateData` file also includs a lookup table that allows various functions in the SGP package to translate between the naming conventions used within them and the variable names GaDOE uses.  The 2014 data included an identifier for gifted and talented students, which will be used in result summarizations.
+
+##### Norm group preferences
+
+The process through which EOCT analyses are run can produce multiple SGPs for some students.  In order to identify which quantity will be used as the students' "official" SGP and subsequently merged into the master longitudinal data set, a system of norm group preferencing is established and is encoded into a lookup table and included in the `SGPstateData`.  In general, the preference is given to:
+
+* Progressions with the greatest number of prior scale scores.
+* Progressions in which a student has repeated a course.
+* Progressions that do not include a skipped year (i.e. a gap in the scale score history).
+
+The next section descibes the process by which the course progressions are established and encoded, and how the norm group preference object is created.  Here is the [Github comit in which the object was included in `SGPstateData`](https://github.com/CenterForAssessment/SGPstateData/commit/2b41574562eff8990d9b830e89e7a5e9e4ae8013).
 
 
-#### 1. Create annual SGP configurations.
+#### 2. Create annual SGP configurations.
 
 Unlike CRCT analyses, EOCT analyses are specialized enough so that it is necessary to specify the analyses to be performed via a configuration.
 For several years, configurations have been employed to conduct EOCT SGP analyses for Georgia. The configurations associated with the 2014 annual EOCT
@@ -99,7 +141,7 @@ The GA_SGP_Norm_Group_Preference can either be embedded into **SGPstateData** ma
 [SGP Package maintainers](https://github.com/CenterForAssessment/SGP#contributors) for inclusion in the package so that it is contained in **SGPstateData** when the package is loaded.
 
 
-#### 2. Create baseline and SIMEX baseline coefficient matrices.
+#### 3. Create baseline and SIMEX baseline coefficient matrices.
 
 For the 2014 CRCT & EOCT Georgia will employ baseline referenced and SIMEX adjusted baseline referenced SGPs. For most grade and content area analyses the coefficient matrices required to produce these results were produced prior to 2014. The following script creates baseline matrices for content areas and cohorts with adequate data as well as baseline matrices for SIMEX adjusted SGPs. 
 
@@ -132,7 +174,7 @@ Georgia_SGP@SGP$Coefficient_Matrices <-
 
 ### GRADE_9_LIT
 
-my.baseline.config <- list(
+g9l.baseline.config <- list(
 	list(  # 7,584 students #1
 		sgp.baseline.content.areas=c('ELA', 'READING', 'GRADE_9_LIT'),
 		sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012'),
@@ -161,7 +203,7 @@ my.baseline.config <- list(
 
 GA_GRADE_9_LIT_Baseline_Matrices <- baselineSGP(
 	Georgia_SGP,
-	sgp.baseline.config=my.baseline.config,
+	sgp.baseline.config=g9l.baseline.config,
 	sgp.percentiles.baseline.max.order=4,  ## NOTE Change here
 	return.matrices.only=TRUE,
 	calculate.baseline.sgps=FALSE,
@@ -182,7 +224,7 @@ for (i in 1:length(GA_GRADE_9_LIT_Baseline_Matrices[[1]])) {
 
 ### AMERICAN_LIT 
 
-my.baseline.config <- list(
+aml.baseline.config <- list(
 	list(  # 19,722 students #11
 		sgp.baseline.content.areas=c('GRADE_9_LIT', 'AMERICAN_LIT'),
 		sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012'),
@@ -220,7 +262,7 @@ for (i in 1:length(GA_AMERICAN_LIT_Baseline_Matrices[[1]])) {
 
 ###  US History
 
-my.baseline.config <- list(
+ush.baseline.config <- list(
 	list(  # 11,507 students #62
 		sgp.baseline.content.areas=c('SOCIAL_STUDIES', 'US_HISTORY'),
 		sgp.baseline.panel.years=c('2008', '2009', '2010', '2011', '2012', '2013'),
@@ -256,7 +298,7 @@ my.baseline.config <- list(
 
 GA_USHIST_Baseline_Matrices <- baselineSGP(
 	Georgia_SGP,
-	sgp.baseline.config=my.baseline.config,
+	sgp.baseline.config=ush.baseline.config,
 	sgp.percentiles.baseline.max.order=1,
 	return.matrices.only=TRUE,
 	calculate.baseline.sgps=FALSE,
@@ -300,37 +342,9 @@ SGPstateData[["GA"]][["Baseline_splineMatrix"]][["Coefficient_Matrices"]] <-
 
 ### GRADE_9_LIT
 
-my.baseline.config <- list(
-	list(  # 7,584 students #1
-		sgp.baseline.content.areas=c('ELA', 'READING', 'GRADE_9_LIT'),
-		sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012'),
-		sgp.baseline.grade.sequences=c(8,8, 'EOCT'),
-		sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'LAST_OBSERVATION', 'FIRST_OBSERVATION'),
-		sgp.baseline.grade.sequences.lags=c(0, 3)),
-	list(  # 4,399 students #2
-		sgp.baseline.content.areas=c('ELA', 'READING', 'ELA', 'READING', 'GRADE_9_LIT'),
-		sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012'),
-		sgp.baseline.grade.sequences=c(7,7, 8,8, 'EOCT'),
-		sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'LAST_OBSERVATION', 'LAST_OBSERVATION', 'LAST_OBSERVATION', 'FIRST_OBSERVATION'),
-		sgp.baseline.grade.sequences.lags=c(0, 1, 0, 3)),
-
-	list(  # 4,882 students #7
-		sgp.baseline.content.areas=c('ELA', 'READING', 'GRADE_9_LIT'),
-		sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012'),
-		sgp.baseline.grade.sequences=c(7,7, 'EOCT'),
-		sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'LAST_OBSERVATION', 'FIRST_OBSERVATION'),
-		sgp.baseline.grade.sequences.lags=c(0, 1)),
-	list(  # 3,813 students #8
-		sgp.baseline.content.areas=c('ELA', 'READING', 'ELA', 'READING', 'GRADE_9_LIT'),
-		sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012'),
-		sgp.baseline.grade.sequences=c(6,6, 7,7, 'EOCT'),
-		sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'LAST_OBSERVATION', 'LAST_OBSERVATION', 'LAST_OBSERVATION', 'FIRST_OBSERVATION'),
-		sgp.baseline.grade.sequences.lags=c(0, 1, 0, 1))) # Continuous NO 8th grade ELA/Reading
-
-
 	GA_GRADE_9_LIT_SIMEX_Baseline_Matrices <- baselineSGP(
 		Georgia_SGP,
-		sgp.baseline.config=my.baseline.config,
+		sgp.baseline.config=g9l.baseline.config,
 		sgp.percentiles.baseline.max.order=4,  ## NOTE Change here
 		return.matrices.only=TRUE,
 		calculate.baseline.sgps=FALSE,
@@ -341,24 +355,9 @@ my.baseline.config <- list(
 
 ### AMERICAN_LIT 
 
-my.baseline.config <- list(
-	list(  # 19,722 students #11
-		sgp.baseline.content.areas=c('GRADE_9_LIT', 'AMERICAN_LIT'),
-		sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012'),
-		sgp.baseline.grade.sequences=c('EOCT', 'EOCT'),
-		sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'FIRST_OBSERVATION'),
-		sgp.baseline.grade.sequences.lags=3), # skip 2 years
-
-	list(  # 11,293 students #12
-		sgp.baseline.content.areas=c('ELA', 'READING', 'GRADE_9_LIT', 'AMERICAN_LIT'),
-		sgp.baseline.panel.years=c('2007', '2008', '2009', '2010', '2011', '2012'),
-		sgp.baseline.grade.sequences=c(8,8, 'EOCT', 'EOCT'),
-		sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'LAST_OBSERVATION', 'LAST_OBSERVATION', 'FIRST_OBSERVATION'),
-		sgp.baseline.grade.sequences.lags=c(0, 1, 3))) # skip 2 years
-						
-	GA_AMERICAN_LIT_SIMEX_Baseline_Matrices <- baselineSGP(
+GA_AMERICAN_LIT_SIMEX_Baseline_Matrices <- baselineSGP(
 		Georgia_SGP,
-		sgp.baseline.config=my.baseline.config,
+		sgp.baseline.config=aml.baseline.config,
 		sgp.percentiles.baseline.max.order=3,  ## NOTE Change here
 		return.matrices.only=TRUE,
 		calculate.baseline.sgps=FALSE,
@@ -369,37 +368,9 @@ my.baseline.config <- list(
 
 ###  US History
 
-my.baseline.config <- list(
-	list(  # 11,507 students #62
-		sgp.baseline.content.areas=c('SOCIAL_STUDIES', 'US_HISTORY'),
-		sgp.baseline.panel.years=c('2008', '2009', '2010', '2011', '2012', '2013'),
-		sgp.baseline.grade.sequences=c('8', 'EOCT'),
-		sgp.baseline.grade.sequences.lags=4,
-		sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'FIRST_OBSERVATION')),
-
-	list(  # 15,155 students #67
-		sgp.baseline.content.areas=c('ECONOMICS', 'US_HISTORY'),
-		sgp.baseline.panel.years=c('2008', '2009', '2010', '2011', '2012', '2013'),
-		sgp.baseline.grade.sequences=c('EOCT', 'EOCT'),
-		sgp.baseline.grade.sequences.lags=1,
-		sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'FIRST_OBSERVATION')),
-	list(  # 5,938 students #69
-		sgp.baseline.content.areas=c('ECONOMICS', 'US_HISTORY'),
-		sgp.baseline.panel.years=c('2008', '2009', '2010', '2011', '2012', '2013'),
-		sgp.baseline.grade.sequences=c('EOCT', 'EOCT'),
-		sgp.baseline.grade.sequences.lags=2,
-		sgp.baseline.panel.years.within=c('LAST_OBSERVATION', 'FIRST_OBSERVATION')),
-
-	list(  # 12,060 students #73
-		sgp.baseline.content.areas=c('ECONOMICS', 'US_HISTORY'),
-		sgp.baseline.panel.years=c('2008', '2009', '2010', '2011', '2012', '2013'),
-		sgp.baseline.grade.sequences=c('EOCT', 'EOCT'),
-		sgp.baseline.grade.sequences.lags=0,
-		sgp.baseline.panel.years.within=c('FIRST_OBSERVATION', 'LAST_OBSERVATION')))
-
 	GA_USHIST_SIMEX_Baseline_Matrices <- baselineSGP(
 		Georgia_SGP,
-		sgp.baseline.config=my.baseline.config,
+		sgp.baseline.config=ush.baseline.config,
 		sgp.percentiles.baseline.max.order=1,
 		return.matrices.only=TRUE,
 		calculate.baseline.sgps=FALSE,
@@ -423,7 +394,7 @@ save(Georgia_Baseline_Matrices, file="Georgia_Baseline_Matrices.Rdata")
 ```
 
 
-#### 3. Conduct CRCT SGP Analyses.
+#### 4. Conduct CRCT SGP Analyses.
 
 ```R
 #########################################################
@@ -467,7 +438,7 @@ Georgia_SGP <- analyzeSGP(
 #save(Georgia_SGP, file="Data/Georgia_SGP.Rdata")
 ```
 
-#### 4. Conduct EOCT SGP Analyses.
+#### 5. Conduct EOCT SGP Analyses.
 
 ```R
 #########################################################
@@ -563,7 +534,7 @@ Georgia_SGP <- analyzeSGP(
 save(Georgia_SGP, file="Georgia_SGP.Rdata")
 ```
 
-#### 5. Combine 2014 Results into the Longitudinal data in the Georgia_SGP object.
+#### 6. Combine 2014 Results into the Longitudinal data in the Georgia_SGP object.
 
 ```R
 ### combineSGP
@@ -594,7 +565,7 @@ outputSGP(Georgia_SGP, output.type=c("LONG_Data", "LONG_FINAL_YEAR_Data"))
 ```
 
 
-#### 6. Export formatted data from Georgia_SGP object.
+#### 7. Export formatted data from Georgia_SGP object.
 
 ```R
 ######################################################################################
