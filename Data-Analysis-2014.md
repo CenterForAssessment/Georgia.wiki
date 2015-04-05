@@ -428,9 +428,10 @@ Georgia_SGP <- analyzeSGP(
 			sgp.projections.baseline=TRUE,
 			sgp.projections.lagged.baseline=TRUE,
 			simulate.sgps=TRUE,
-			calculate.simex=NULL, # TRUE or NULL - NULL now to avoid creating (unnecessary) Cohort referenced SIMEX
+  		calculate.simex = TRUE, # Produce Cohort SIMEX for CRCT now.
+# 			calculate.simex = NULL, # Originally we only produced BASELINE SIMEX for CRCT. Went back and added them later.
 			calculate.simex.baseline=TRUE, # TRUE or NULL
-			goodness.of.fit.print="GROB", # Print all out once after running EOCTs
+			goodness.of.fit.print="GROB", # Print all out once after running EOCTs - "GROB" produces R graphical object, but doesn't print.
 			parallel.config=list(BACKEND="PARALLEL", WORKERS=list(PERCENTILES=12, BASELINE_PERCENTILES=12, PROJECTIONS=6, LAGGED_PROJECTIONS=6)))
 
 ### Save Results
@@ -473,7 +474,8 @@ source("SGP_CONFIG/EOCT/2014/MATHEMATICS.R")
 ####################################################################################
 
 ###
-###		Cohort referenced EOCT content areas - run seperate to keep SIMEX production limited to "official" version
+###		Cohort referenced EOCT content areas
+###     - originally run seperate to keep SIMEX production limited to "official" version
 ###
 
 GA_EOCT.config <- c(
@@ -491,7 +493,6 @@ Georgia_SGP <- analyzeSGP(
 		sgp.projections.baseline= FALSE,
 		sgp.projections.lagged.baseline=FALSE,
 		simulate.sgps = FALSE,
-		calculate.simex = TRUE,
 		parallel.config=list(BACKEND='PARALLEL', WORKERS=list(SIMEX=15, TAUS=15)))
 
 
@@ -507,12 +508,11 @@ GA_EOCT.config <- c(
 		PHYSICAL_SCIENCE_2014.config,
 		US_HISTORY_2014.config)
 
-# load('Georgia_Baseline_Matrices.Rdata' )
+load('Georgia_Baseline_Matrices.Rdata' )
 SGPstateData[["GA"]][["Baseline_splineMatrix"]][["Coefficient_Matrices"]] <- Georgia_Baseline_Matrices
 
 ### Replace original baseline matrices with updated matrices (original + additional US Hist and ELA progressions)
 Georgia_SGP@SGP$Coefficient_Matrices <- Georgia_SGP@SGP$Coefficient_Matrices[-grep("BASELINE", names(Georgia_SGP@SGP$Coefficient_Matrices))]
-# Georgia_SGP@SGP$Coefficient_Matrices <- c(Georgia_SGP@SGP$Coefficient_Matrices, Georgia_Baseline_Matrices)
 
 ### analyzeSGP
 
@@ -528,13 +528,12 @@ Georgia_SGP <- analyzeSGP(
 		simulate.sgps = FALSE,
 		calculate.simex.baseline = TRUE,
 		goodness.of.fit.print=FALSE,
-		# parallel.config=list(BACKEND='PARALLEL', WORKERS=list(SIMEX=12)))
 		parallel.config=list(BACKEND="PARALLEL", WORKERS=list(BASELINE_PERCENTILES=6, PROJECTIONS=3, LAGGED_PROJECTIONS=2)))
 
 save(Georgia_SGP, file="Georgia_SGP.Rdata")
 ```
 
-#### 6. Combine 2014 Results into the Longitudinal data in the Georgia_SGP object.
+#### 6. Merge 2014 results into `@Data` slot, summarize and output data.
 
 ```R
 ### combineSGP
@@ -546,7 +545,6 @@ Georgia_SGP <- combineSGP(Georgia_SGP, years='2014')
 
 ### Save results
 save(Georgia_SGP, file="Data/Georgia_SGP.Rdata")
-
 
 ### summarizeSGP (Produces aggregate tables)
 
