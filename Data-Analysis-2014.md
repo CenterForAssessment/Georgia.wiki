@@ -242,7 +242,7 @@ aml.baseline.config <- list(
 				
 GA_AMERICAN_LIT_Baseline_Matrices <- baselineSGP(
 	Georgia_SGP,
-	sgp.baseline.config=my.baseline.config,
+	sgp.baseline.config=aml.baseline.config,
 	sgp.percentiles.baseline.max.order=3,  ## NOTE Change here
 	return.matrices.only=TRUE,
 	calculate.baseline.sgps=FALSE,
