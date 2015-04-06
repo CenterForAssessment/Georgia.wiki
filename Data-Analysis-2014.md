@@ -45,9 +45,10 @@ The `SGPstateData` file also includs a lookup table that allows various function
 
 The process through which EOCT analyses are run can produce multiple SGPs for some students.  In order to identify which quantity will be used as the students' "official" SGP and subsequently merged into the master longitudinal data set, a system of norm group preferencing is established and is encoded into a lookup table and included in the `SGPstateData`.  In general, the preference is given to:
 
-* Progressions with the greatest number of prior scale scores.
-* Progressions in which a student has repeated a course.
-* Progressions that do not include a skipped year (i.e. a gap in the scale score history).
+- Progressions with the greatest number of prior scale scores.
+- Progressions in which a student has repeated a course.
+- Progressions that do not include a skipped year (i.e. a gap in the scale score history).
+- Progressions that are set up for block-schedule course taking patterns.
 
 The next section descibes the process by which the course progressions are established and encoded, and how the norm group preference object is created.  Here is the [Github comit in which the object was included in `SGPstateData`](https://github.com/CenterForAssessment/SGPstateData/commit/2b41574562eff8990d9b830e89e7a5e9e4ae8013).
 
@@ -66,8 +67,8 @@ Each configuration specifies a set of parameters that defines the norm group of 
 
 - **`sgp.content.areas`:** A progression of values that specifies the content areas to be looked at and the order in which the courses were taken.
 - **`sgp.panel.years`:** The progression of the years associated with the content area progression (`sgp.content.areas`) provided in the configuration, potentially allowing for skipped years, block schedules, etc.
-- **`sgp.grade.sequences`:** The grade progression associated with the content area and year progressions provided in the configuration. *'EOCT'* stands for 'End Of Course Test'.
-- **`sgp.panel.years.within`:** A vector of same length as the year progression (sgp.panel.years) indicating what observation is to be used for the individual student (when multiple observations exist within a single year)
+- **`sgp.grade.sequences`:** The grade progression associated with the content area and year progressions provided in the configuration. *'EOCT'* stands for 'End Of Course Test'.  The use of the generic *'EOCT'* allows for secondary students to be compared based on the pattern of course taking rather than being dependent upon grade-level/class-designation.
+- **`sgp.panel.years.within`:** A vector of same length as the year progression (sgp.panel.years) indicating what observation is to be used for the individual student (when multiple observations exist within a single year).  Typically the "Last" observation is used as the prior score (covariate) and the "First" observation is used as the current year score (outcome).
 - **`sgp.exact.grade.progression`:** A Boolean argument (set to TRUE) indicating whether to run the EXACT configuration as written (rather than taking progressively restricted nested subsets of the configuration if FALSE).
 - **`sgp.calculate.simex`:** A Boolean argument indicating whether cohort referenced SIMEX adjustment analyses should be run as part of the analysis for this configuration.  Excluding the argument (or explicitly setting to NULL) has the same effect as setting it to FALSE. 
 - **`sgp.calculate.simex.baseline`:** A Boolean argument indicating whether baseline referenced SIMEX adjustment analyses should be run as part of the analysis for this configuration.  Excluding the argument (or explicitly setting to NULL) has the same effect as setting it to FALSE. 
@@ -535,6 +536,8 @@ save(Georgia_SGP, file="Georgia_SGP.Rdata")
 
 #### 6. Merge 2014 results into `@Data` slot, summarize and output data.
 
+Once all analyses are completed the results are merged into the master longitudinal data set in the `@Data` slot of the SGP class object using the `combineSGP` function.  The data is then summarized using the `summarizeSGP` function, which produced many tables of discriptive statistics which are disaggregated at the state, district, school and instructor levels.  These basic summary tables are also further disaggregated by the demographic groups available in the data set and listed in [Georgia's Variable Name Lookup table](https://github.com/CenterForAssessment/SGPstateData/blob/master/Variable_Name_Lookup/GA_Variable_Name_Lookup.csv).  
+
 ```R
 ### combineSGP
 
@@ -591,6 +594,8 @@ outputSGP(Georgia_SGP, output.type=c("LONG_Data", "LONG_FINAL_YEAR_Data"))
 
 
 #### 7. Export formatted data from Georgia_SGP object.
+
+In the final line of code above, a pipe delimited version of the complete long data is exported via `outputSGP`.  Additionally for Georgia, the NCIEA produces a formatted version of the 2014 results, which contains fields needed for rendering data in the state's [vizualization tool](http://gastudentgrowth.gadoe.org/) such as students' entire prior score and course progression history.  The code used in 2014 is presented here:
 
 ```R
 ######################################################################################
