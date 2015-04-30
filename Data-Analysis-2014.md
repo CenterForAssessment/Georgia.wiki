@@ -428,11 +428,10 @@ Georgia_SGP <- analyzeSGP(
 			sgp.percentiles.baseline=TRUE,
 			sgp.projections.baseline=TRUE,
 			sgp.projections.lagged.baseline=TRUE,
-			simulate.sgps=TRUE,
-  		calculate.simex = TRUE, # Produce Cohort SIMEX for CRCT now.
-# 			calculate.simex = NULL, # Originally we only produced BASELINE SIMEX for CRCT. Went back and added them later.
+			simulate.sgps=TRUE,     # Needed for SGP_STANDARD_ERROR and SGP_BASELINE_STANDARD_ERROR
+			calculate.simex = TRUE, # Produce Cohort SIMEX for CRCT now.
 			calculate.simex.baseline=TRUE, # TRUE or NULL
-			goodness.of.fit.print="GROB", # Print all out once after running EOCTs - "GROB" produces R graphical object, but doesn't print.
+			goodness.of.fit.print="GROB",  # Print all out once after running EOCTs - "GROB" produces R graphical object, but doesn't print.
 			parallel.config=list(BACKEND="PARALLEL", WORKERS=list(PERCENTILES=12, BASELINE_PERCENTILES=12, PROJECTIONS=6, LAGGED_PROJECTIONS=6)))
 
 ### Save Results
@@ -493,7 +492,7 @@ Georgia_SGP <- analyzeSGP(
 		sgp.percentiles.baseline= FALSE,
 		sgp.projections.baseline= FALSE,
 		sgp.projections.lagged.baseline=FALSE,
-		simulate.sgps = FALSE,
+		simulate.sgps = TRUE,  # Needed for SGP_STANDARD_ERROR and SGP_BASELINE_STANDARD_ERROR
 		parallel.config=list(BACKEND='PARALLEL', WORKERS=list(SIMEX=15, TAUS=15)))
 
 
@@ -526,7 +525,7 @@ Georgia_SGP <- analyzeSGP(
 		sgp.percentiles.baseline=TRUE,
 		sgp.projections.baseline= TRUE,
 		sgp.projections.lagged.baseline= TRUE,
-		simulate.sgps = FALSE,
+		simulate.sgps = TRUE,  # Needed for SGP_STANDARD_ERROR and SGP_BASELINE_STANDARD_ERROR
 		calculate.simex.baseline = TRUE,
 		goodness.of.fit.print=FALSE,
 		parallel.config=list(BACKEND="PARALLEL", WORKERS=list(BASELINE_PERCENTILES=6, PROJECTIONS=3, LAGGED_PROJECTIONS=2)))
