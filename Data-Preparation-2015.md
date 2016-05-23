@@ -1,0 +1,589 @@
+## Data Preparation of 2015 Milestones EOG & EOC Data
+
+In the following sections we first detail the data preparation business rules used and steps taken in 2015, and then provide information about additional steps that have been required in past years for data preparation.
+
+### Student level data preparation
+
+In the source code below, data is cleaned and processed using a two step process:
+
+***1a.*** In the first step the data is formatted and pulled from the Georgia data warehouse using the `SQL` code displayed below.  Student records are selected and invalidated based upon business rules specified in the `SQL` code itself. The result is an exportable pipe delimited file where `VALID_CASES` are unique by `CONTENT_AREA`, `YEAR`, `ID`, and `YEAR_WITHIN`.
+
+***1b.*** In the second step the formatted data from step 1 is read into [`R`](http://www.r-project.org/) and modified slightly with regard to variable types/classes. The result is a `.Rdata` file that is suitable for analysis with the [`SGP` package](http://www.sgp.io).
+
+
+
+#### Step 1a: Cleaning data with SQL
+
+```sql
+
+/**Merge all EOG data files together**/
+select SCHOOL_YEAR,SR_SYSTEM_ID,SYSTEM_NAME,SR_SCHOOL_ID,SCHOOL_NAME,FIRST_NAME,
+MIDDLE_NAME,LAST_NAME,BIRTH_DATE,STUDENT_ID,GRADE_LEVEL,TEST_GRADE_LEVEL,GTID,
+ASSESSMENT_SUBJECT_CODE, SCALE_SCORE_ELA as SCALE_SCORE, CONDSEM_ELA as CONDSEM, 
+PERFORMANCE_LEVEL_ELA as PERFORMANCE_LEVEL, LEXILE_SCALE_SCORE, 
+MASTERYCATEGORYDOM1_ELA as MASTERYCATEGORYDOM1, NRT_NP_ELA as NRT_NP, 
+NRT_NPRANGE_ELA as NRT_NPRANGE, NRT_NCE_ELA as NRT_NCE,
+RACE,GENDER_CODE,ED,SWD,LEP,GIFTED_SERVICE_CODE,
+PTNA_INDICATOR_ELA as PTNA_INDICATOR, DNA_INDICATOR_ELA as DNA_INDICATOR,
+IR_INDICATOR_ELA as IR_INDICATOR, PIV_INDICATOR_ELA as PIV_INDICATOR, ADMINISTRATION_PERIOD 
+INTO [2015 Georgia Milestones Final Matched]..[EOG_Extract_for_SGP]
+from [2015 Georgia Milestones Final Matched]..[EOG_Extract_for_SGP_12222015_English]
+UNION ALL
+select SCHOOL_YEAR, SR_SYSTEM_ID,SYSTEM_NAME,SR_SCHOOL_ID,SCHOOL_NAME,FIRST_NAME,
+MIDDLE_NAME, LAST_NAME,BIRTH_DATE,STUDENT_ID,GRADE_LEVEL,TEST_GRADE_LEVEL,GTID, ASSESSMENT_SUBJECT_CODE,
+SCALE_SCORE_MATH as SCALE_SCORE,CONDSEM_MATH as CONDSEM, PERFORMANCE_LEVEL_MATH as PERFORMANCE_LEVEL,
+LEXILE_SCALE_SCORE, MASTERYCATEGORYDOM1_MATH as MASTERYCATEGORYDOM1,NRT_NP_MATH as NRT_NP,
+NRT_NPRANGE_MATH as NRT_NPRANGE,NRT_NCE_MATH as NRT_NCE,
+RACE,GENDER_CODE,ED,SWD,LEP,GIFTED_SERVICE_CODE,
+PTNA_INDICATOR_MATH as PTNA_INDICATOR, DNA_INDICATOR_MATH as DNA_INDICATOR,
+IR_INDICATOR_MATH as IR_INDICATOR,PIV_INDICATOR_MATH as PIV_INDICATOR, ADMINISTRATION_PERIOD 
+from [2015 Georgia Milestones Final Matched]..[EOG_Extract_for_SGP_12222015_Math]
+UNION ALL
+select SCHOOL_YEAR, SR_SYSTEM_ID,SYSTEM_NAME,SR_SCHOOL_ID,SCHOOL_NAME,FIRST_NAME,
+MIDDLE_NAME,LAST_NAME,BIRTH_DATE,STUDENT_ID,GRADE_LEVEL,TEST_GRADE_LEVEL,GTID,
+ASSESSMENT_SUBJECT_CODE,
+SCALE_SCORE_SCI as SCALE_SCORE,CONDSEM_SCI as CONDSEM,
+PERFORMANCE_LEVEL_SCI as PERFORMANCE_LEVEL,
+LEXILE_SCALE_SCORE, MASTERYCATEGORYDOM1_SCI as MASTERYCATEGORYDOM1,
+NRT_NP_SCI as NRT_NP, NRT_NPRANGE_SCI as NRT_NPRANGE,NRT_NCE_SCI as NRT_NCE,
+RACE,GENDER_CODE,ED,SWD,LEP,GIFTED_SERVICE_CODE,
+PTNA_INDICATOR_SCI as PTNA_INDICATOR, DNA_INDICATOR_SCI as DNA_INDICATOR,
+IR_INDICATOR_SCI as IR_INDICATOR,PIV_INDICATOR_SCI as PIV_INDICATOR,ADMINISTRATION_PERIOD 
+from [2015 Georgia Milestones Final Matched]..[EOG_Extract_for_SGP_12222015_Science]
+UNION ALL
+select SCHOOL_YEAR, SR_SYSTEM_ID,SYSTEM_NAME,SR_SCHOOL_ID,SCHOOL_NAME,FIRST_NAME, 
+MIDDLE_NAME,LAST_NAME,BIRTH_DATE,STUDENT_ID,GRADE_LEVEL,TEST_GRADE_LEVEL,GTID, 
+ASSESSMENT_SUBJECT_CODE,
+SCALE_SCORE_SOC as SCALE_SCORE,CONDSEM_SOC as CONDSEM,
+PERFORMANCE_LEVEL_SOC as PERFORMANCE_LEVEL,LEXILE_SCALE_SCORE, 
+MASTERYCATEGORYDOM1_SOC as MASTERYCATEGORYDOM1,NRT_NP_SOC as NRT_NP, 
+NRT_NPRANGE_SOC as NRT_NPRANGE,NRT_NCE_SOC as NRT_NCE,
+RACE,GENDER_CODE,ED,SWD,LEP,GIFTED_SERVICE_CODE,
+PTNA_INDICATOR_SOC as PTNA_INDICATOR, DNA_INDICATOR_SOC as DNA_INDICATOR,
+IR_INDICATOR_SOC as IR_INDICATOR,PIV_INDICATOR_SOC as PIV_INDICATOR, ADMINISTRATION_PERIOD 
+from [2015 Georgia Milestones Final Matched]..[EOG_Extract_for_SGP_12222015_Social_Studies]
+
+/**Recode and Merge all files   **/
+
+select SCHOOL_YEAR, SR_SYSTEM_ID, SYSTEM_NAME, SR_SCHOOL_ID, SCHOOL_NAME, GTID, 
+LAST_NAME, MIDDLE_NAME, FIRST_NAME,BIRTH_DATE, TEST_GRADE_LEVEL AS GRADE, 
+TEST_GRADE_LEVEL AS GRADE_REPORTED, 'EOG' as ASSESSMENT_TYPE_CODE, ADMINISTRATION_PERIOD, 
+CASE
+WHEN ASSESSMENT_SUBJECT_CODE='ELA' THEN 'ELA'
+WHEN ASSESSMENT_SUBJECT_CODE='M' THEN 'MATHEMATICS'
+WHEN ASSESSMENT_SUBJECT_CODE='Sci' THEN 'SCIENCE'
+WHEN ASSESSMENT_SUBJECT_CODE='Soc' THEN 'SOCIAL_STUDIES'
+ELSE ''
+END
+AS SUBJECT_CODE, SCALE_SCORE, CONDSEM,
+case
+when PERFORMANCE_LEVEL='1' then 'Beginning Learner'
+when PERFORMANCE_LEVEL='2' then 'Developing Learner'
+when PERFORMANCE_LEVEL='3' then 'Proficient Learner'
+when PERFORMANCE_LEVEL='4' then 'Distinguished Learner'
+Else PERFORMANCE_LEVEL
+end
+as PERFORMANCE_LEVEL,
+case
+when RACE='H' then 'Hispanic' 
+when RACE='B' then 'African-American/Black'
+when RACE='I' then 'American Indian/Alaskan Native'
+when RACE='P' then 'Pacific Islander'
+when RACE='A' then 'Asian'
+when RACE='S' then 'Asian'
+when RACE='W' then 'White'
+when RACE='M' then 'Two or More Races'
+Else ''
+end 
+as RACE_CODE,
+case
+when gender_code='F' then 'Female'
+when gender_code='M' then 'Male'
+Else gender_code
+end
+as GENDER_CODE,
+case
+when ED='Y' then 'Economically Disadvantaged: Yes'
+when ED='N' then 'Economically Disadvantaged: No'
+Else ED
+end
+as ED,
+case
+when SWD='Y' then 'Student with Disability: Yes'
+when SWD='N' then 'Student with Disability: No'
+Else SWD
+end
+as SWD,
+case
+when LEP='Y' then 'LEP: Yes'
+when LEP='N' then 'LEP: No'
+else LEP
+end
+as LEP, GIFTED_SERVICE_CODE as GIFT, 
+case
+when PTNA_INDICATOR='Y' then 'PTNA'
+when DNA_INDICATOR='Y' then 'DNA'
+when PIV_INDICATOR='Y' then 'PIV'
+else ''
+end
+as ADMIN_INVALIDATION, '' AS TEST_OUT_ADMINISTRATION, 'M' as MATCH_STATUS,
+case
+when ADMINISTRATION_PERIOD='Winter' then 1
+when ADMINISTRATION_PERIOD='Spring' then 2
+when ADMINISTRATION_PERIOD='Summer' then 3
+else 'NULL'
+end
+as YEAR_WITHIN
+into [2015 Georgia Milestones Final Matched]..[2015 Final Mached Data]
+FROM [2015 Georgia Milestones Final Matched]..EOG_Extract_for_SGP
+union all
+select SCHOOL_YEAR, SR_SYSTEM_ID, SYSTEM_NAME,SR_SCHOOL_ID,SCHOOL_NAME, GTID, 
+LAST_NAME,  MIDDLE_NAME, FIRST_NAME,BIRTH_DATE ,'EOCT' AS GRADE, 
+GRADE_LEVEL as GRADE_REPORTED, 'EOCT' as ASSESSMENT_TYPE_CODE, ADMINISTRATION_PERIOD,
+case
+WHEN ASSESSMENT_SUBJECT_CODE='9TH' THEN 'GRADE_9_LIT'
+WHEN ASSESSMENT_SUBJECT_CODE='AGE' THEN 'ANALYTIC_GEOMETRY'
+WHEN ASSESSMENT_SUBJECT_CODE='AME' THEN 'AMERICAN_LIT'
+WHEN ASSESSMENT_SUBJECT_CODE='BIO' THEN 'BIOLOGY'
+WHEN ASSESSMENT_SUBJECT_CODE='CAL' THEN 'COORDINATE_ALGEBRA'
+WHEN ASSESSMENT_SUBJECT_CODE='ECO' THEN 'ECONOMICS'
+WHEN ASSESSMENT_SUBJECT_CODE='PHY' THEN 'PHYSICAL_SCIENCE'
+WHEN ASSESSMENT_SUBJECT_CODE='USH' THEN 'US_HISTORY'
+else 'NULL'
+end 
+as Subject_code, SCALE_SCORE, CONDSEM,
+case
+when PERFORMANCE_LEVEL='1' then 'Beginning Learner'
+when PERFORMANCE_LEVEL='2' then 'Developing Learner'
+when PERFORMANCE_LEVEL='3' then 'Proficient Learner'
+when PERFORMANCE_LEVEL='4' then 'Distinguished Learner'
+Else Performance_level
+end
+as Performance_level,
+case
+when RACE='H' then 'Hispanic' 
+when RACE='B' then 'African-American/Black'
+when RACE='I' then 'American Indian/Alaskan Native'
+when RACE='P' then 'Pacific Islander'
+when RACE='A' then 'Asian'
+when RACE='S' then 'Asian'
+when RACE='W' then 'White'
+when RACE='M' then 'Two or More Races'
+Else ''
+end 
+as RACE_CODE,
+case
+when gender_code='F' then 'Female'
+when gender_code='M' then 'Male'
+Else gender_code
+end
+as GENDER_CODE,
+case
+when ED='Y' then 'Economically Disadvantaged: Yes'
+when ED='N' then 'Economically Disadvantaged: No'
+Else ED
+end
+as ED,
+case
+when SWD='Y' then 'Student with Disability: Yes'
+when SWD='N' then 'Student with Disability: No'
+Else SWD
+end
+as SWD,
+case
+when LEP='Y' then 'LEP: Yes'
+when LEP='N' then 'LEP: No'
+else LEP
+end
+as LEP,
+GIFTED_SERVICE_CODE as GIFT, 
+case
+when PTNA_INDICATOR='Y' then 'PTNA'
+when DNA_INDICATOR='Y' then 'DNA'
+when PIV_INDICATOR='Y' then 'PIV'
+else ''
+end
+as ADMIN_INVALIDATION, TEST_OUT_ADMINISTRATION, 'M' as MATCH_STATUS,
+case
+when ADMINISTRATION_PERIOD='Winter' then 1
+when ADMINISTRATION_PERIOD='Spring' then 2
+when ADMINISTRATION_PERIOD='Summer' then 3
+else 'NULL'
+end
+as YEAR_WITHIN
+from [2015 Georgia Milestones Final Matched]..EOC_Extract_for_SGP_12222015
+union all
+select * from [2015 Georgia Milestones Final Matched]..[2015_Georgia_Unmatched_all]
+
+
+/**Data cleaning**/
+
+/**Step 1: invalidate test-out students and bad GTIDs**/
+
+ALTER TABLE [2015 Georgia Milestones Computer Matched]..[2015_Preliminary_Matched_Data]
+ADD VALID_CASE varchar(50)
+
+update [2015 Georgia Milestones Computer Matched]..[2015_Preliminary_Matched_Data]
+set VALID_CASE='INVALID_CASE'
+where TEST_OUT_ADMINISTRATION='Y' or  SCALE_SCORE=''
+
+update [2015 Georgia Milestones Computer Matched]..[2015_Preliminary_Matched_Data]
+set VALID_CASE='INVALID_CASE'
+where GTID='' or GTID='..........'
+
+
+/**Step 2: Invalidate duplicate scores that are in the same admin period**/
+
+select *, ROW_NUMBER() over(partition by VALID_CASE,SCHOOL_YEAR, GRADE, SUBJECT_CODE, GTID, MATCH_STATUS, ADMINISTRATION_PERIOD order by Scale_Score Desc) as Rownumber_dup1
+into [2015 Georgia Milestones Computer Matched]..[2015_Preliminary_Matched_Data_clean1]
+from [2015 Georgia Milestones Computer Matched]..[2015_Preliminary_Matched_Data]
+
+update [2015 Georgia Milestones Computer Matched]..[2015_Preliminary_Matched_Data_clean1]
+set VALID_CASE='INVALID_CASE'
+where  Rownumber_dup1<> 1 
+
+update [2015 Georgia Milestones Computer Matched]..[2015_Preliminary_Matched_Data_clean1]
+set VALID_CASE='VALID_CASE'
+where  VALID_CASE is null
+
+/**Step 3: Invalidate students who have two difference grades**/
+
+select *, ROW_NUMBER() over(partition by VALID_CASE,SCHOOL_YEAR, SUBJECT_CODE, GTID, administration_period order by grade Desc) as Rownumber_dup2
+into [2015 Georgia Milestones Computer Matched]..[2015_Preliminary_Matched_Data_clean2]
+from [2015 Georgia Milestones Computer Matched]..[2015_Preliminary_Matched_Data_clean1]
+
+update [2015 Georgia Milestones Computer Matched]..[2015_Preliminary_Matched_Data_clean2]
+set VALID_CASE='INVALID_CASE'
+where  Rownumber_dup2<> 1 
+
+/**format current year's data **/
+
+select VALID_CASE, SCHOOL_YEAR, SR_SYSTEM_ID, SR_SCHOOL_ID as SCHOOL_NUMBER, GTID, GRADE, GRADE_REPORTED, SCALE_SCORE, CONDSEM, MATCH_STATUS, SUBJECT_CODE, ADMIN_INVALIDATION, 
+ADMINISTRATION_PERIOD, RACE_CODE, gender_code, ED, SWD, PERFORMANCE_LEVEL, LEP, YEAR_WITHIN, GIFT, TEST_OUT_ADMINISTRATION
+INTO [2015 Georgia Milestones Computer Matched]..[2015_Preliminary_Matched_Data_FINAL]
+from [2015 Georgia Milestones Computer Matched]..[2015_Preliminary_Matched_Data_clean2]
+```
+
+
+
+
+#### Step 1b: Creating an R version of the cleaned data
+
+After test data has been formatted and pulled from the data warehouse using the above `SQL` script, pipe delimited text files are output and need to be read into `R` in order to create an `R` based data set to be used for subsequent analysis in the `SGP` package.  Four distinct parts are identified in the `R` script below:  data loading, variable addition, variable tidying, and student record invalidation.
+
+A total of three raw data files containing student records from 2014 and 2015 were produced in Step 1a (not all captured above) and are all read into `R` in Part 1 of the script below.  The first file contains scores from 2014 for students who successfully "tested out" of a course.  These scores were excluded from SGP production in 2014, but are included for the 2015 analyses to be used as prior scores (i.e. conditioning or dependent variables).  The second file is the initial 2015 matched student data produced.  The third file contains 2015 student records which were subsequently re-scored.  Because the incorrect student records were contained in the second file as well, a dummy variable called `RESCORE` is also created (set to 0 or 1), which will be used to invalidate the incorrect scores in the final cleaned data set.  Finally names are changed for one variable in each raw data file so that all names match in the three data objects and conform to `SGP` conventions.
+
+The second part of the script adds in the conditional standard error of measurement (CSEM) variable, `SCALE_SCORE_CSEM`, to the 2014 data.  Beginning with the 2015 Milestones analyses, we will be using this student-specific (rather than scale score specific) CSEM values in the calculation of both `SGP_STANDARD_ERROR` and `SGP_SIMEX`.  Previously the CSEM data was stored in the `SGPstateData` object.  In this part of the code we load that `R` data object, `Georgia_CSEM.Rdata`, which is available on [Github here](https://github.com/CenterForAssessment/SGPstateData/blob/master/CSEM/Georgia).  The CSEM data names are set to match the 2014 test-out data, and the CSEMs are then merged in by specific `SUBJECT_CODE` and `GRADE` combination.  Once this is done we combine all three data objects into one single object called `Georgia_Data_LONG_2015`.
+
+The third part of the script goes through and tidies up variables on a case-by-case basis.  School numbers are changed to a format that matches what has been done in previous years, numeric variables that were read in as characters are fixed, enrollment status variables are created, etc.
+
+Finally, in the fourth part of the data cleaning, we remove three students who were included in the test-out data, but were later found to already have 2014 records in the existing longitudinal data set.  Their records are removed by their student ID (`GTID`), and these identifiers are masked here - refer to the code itself for that information.  Then the duplicated (re-scored) cases are removed and the final 2015 data is saved.
+
+
+```R
+##################################################################################
+###                                                                            ###
+###        Prepare 2015 EOG and EOC Milestones data provided by GA DOE         ###
+###                                                                            ###
+##################################################################################
+
+###
+###            Part 1:  Load 2015 Raw Data
+###
+
+require(data.table)
+
+Georgia_Data_LONG_2014 <- as.data.table(read.delim(
+    unz('Data/Base_Files/2014_EOCT_TestOut_Data.zip', 
+        '2014_EOCT_TestOut_Data.txt'), 
+    sep='|', header=TRUE, stringsAsFactors=FALSE))
+
+Georgia_Data_LONG_2015 <- as.data.table(read.delim(
+    unz('Data/Base_Files/2015_Georgia_Milestones_All_Data.zip', 
+        '2015_Georgia_Milestones_All_Data.txt'), 
+    sep='|', header=TRUE, stringsAsFactors=FALSE))
+Georgia_Data_LONG_2015[, RESCORE := 0]
+
+Georgia_2015_Rescores <- as.data.table(read.delim(
+    unz('Data/Base_Files/2015_Georgia_Milestones_rescore.zip', 
+        '2015_Georgia_Milestones_rescore.txt'), 
+    sep='|', header=TRUE, stringsAsFactors=FALSE))
+Georgia_2015_Rescores[, RESCORE := 1]
+
+setnames(Georgia_Data_LONG_2014, 'ACHIVEMENT_LEVEL', 'PERFORMANCE_LEVEL')
+setnames(Georgia_Data_LONG_2015, 'CONDSEM', 'SCALE_SCORE_CSEM')
+setnames(Georgia_2015_Rescores, 'CONDSEM', 'SCALE_SCORE_CSEM')
+
+###
+###            Part 2:  Add CSEM Data to 2014 Test-Out Data
+###
+
+load("Georgia_CSEM.Rdata")
+
+Georgia_CSEM <- data.table(Georgia_CSEM, 
+    key=c("GRADE", "CONTENT_AREA", "SCALE_SCORE"))
+setnames(Georgia_CSEM, "CONTENT_AREA", "SUBJECT_CODE")
+
+Georgia_Data_LONG_2014[, SCALE_SCORE_CSEM := as.numeric(NA)]
+for (ca in unique(Georgia_Data_LONG_2014$SUBJECT_CODE)) {
+    CSEM_Data <- Georgia_CSEM[SUBJECT_CODE == ca]
+    for (g in unique(CSEM_Data$GRADE)) {
+        CSEM_Data_G <- CSEM_Data[GRADE == g]
+        CSEM_Function <- splinefun(CSEM_Data_G[["SCALE_SCORE"]], 
+            CSEM_Data_G[["SCALE_SCORE_CSEM"]], method="natural") 
+            # Use 'natural' since that's what's used in SIMEX routine.
+        Georgia_Data_LONG_2014[which(
+            SUBJECT_CODE == ca & VALID_CASE=="VALID_CASE"), 
+            SCALE_SCORE_CSEM := CSEM_Function(SCALE_SCORE)]
+    }
+}
+
+###  Combine 2014 Test-Out CRCT and 2015 Milestones data
+Georgia_Data_LONG_2015 <- rbindlist(
+  list(Georgia_Data_LONG_2014, 
+     Georgia_Data_LONG_2015[SUBJECT_CODE != "NULL"], 
+     Georgia_2015_Rescores), fill=TRUE)
+
+###
+###            Part 3:  Tidy up variables
+###
+
+Georgia_Data_LONG_2015[, SCHOOL_NUMBER := 
+  as.numeric(SR_SYSTEM_ID)*10000 + as.numeric(SCHOOL_NUMBER)]
+Georgia_Data_LONG_2015[which(SR_SYSTEM_ID > 1000), 
+  SCHOOL_NUMBER := as.numeric(SR_SYSTEM_ID)]
+Georgia_Data_LONG_2015[, SCHOOL_NUMBER := as.integer(SCHOOL_NUMBER)]
+
+Georgia_Data_LONG_2015[, GRADE := gsub("0", "", GRADE)]
+Georgia_Data_LONG_2015[, GRADE_REPORTED := as.integer(GRADE_REPORTED)]
+
+Georgia_Data_LONG_2015[, SCALE_SCORE := as.numeric(SCALE_SCORE)]
+Georgia_Data_LONG_2015[, SCALE_SCORE_CSEM := as.numeric(SCALE_SCORE_CSEM)]
+
+Georgia_Data_LONG_2015[, 
+    ADMINISTRATION_PERIOD := toupper(ADMINISTRATION_PERIOD)]
+Georgia_Data_LONG_2015[,
+    ADMINISTRATION_PERIOD := paste(YEAR_WITHIN, ADMINISTRATION_PERIOD, sep=": ")]
+Georgia_Data_LONG_2015[which(ADMINISTRATION_PERIOD == "1: "), 
+    ADMINISTRATION_PERIOD := "1: WINTER"]
+Georgia_Data_LONG_2015[which(ADMINISTRATION_PERIOD == "2: "), 
+    ADMINISTRATION_PERIOD := "2: SPRING"]
+Georgia_Data_LONG_2015[which(ADMINISTRATION_PERIOD == "3: "), 
+    ADMINISTRATION_PERIOD := "3: SUMMER"]
+
+Georgia_Data_LONG_2015[,SCHOOL_ENROLLMENT_STATUS := factor(1, levels=0:1, 
+    labels=c("Enrolled School: No", "Enrolled School: Yes"))]
+
+Georgia_Data_LONG_2015[,DISTRICT_ENROLLMENT_STATUS := factor(1, levels=0:1, 
+   labels=c("Enrolled District: No", "Enrolled District: Yes"))]
+
+Georgia_Data_LONG_2015[,STATE_ENROLLMENT_STATUS := factor(1, levels=0:1, 
+   labels=c("Enrolled State: No", "Enrolled State: Yes"))]
+
+###
+###            Part 4:  Remove and invalidate records
+###
+
+###  Remove known duplicate cases:
+Georgia_Data_LONG_2015<-Georgia_Data_LONG_2015[-which(
+  Georgia_Data_LONG_2015$GTID %in% c('3XXXXXXXXX', '1XXXXXXXXX', '2XXXXXXXXX') 
+  & Georgia_Data_LONG_2015$SCHOOL_YEAR=='2014'),]
+
+###  Remove original rescored cases
+setkey(Georgia_Data_LONG_2015, 
+  VALID_CASE, SUBJECT_CODE, SCHOOL_YEAR, YEAR_WITHIN, GRADE, GTID, RESCORE)
+setkey(Georgia_Data_LONG_2015, 
+  VALID_CASE, SUBJECT_CODE, SCHOOL_YEAR, YEAR_WITHIN, GRADE, GTID)
+Georgia_Data_LONG_2015[which(
+  duplicated(Georgia_Data_LONG_2015))-1, VALID_CASE := "INVALID_CASE"]
+
+### Save results
+save(Georgia_Data_LONG_2015, file="Data/Georgia_Data_LONG_2015.Rdata")
+
+```
+
+
+####  Student data preperation issues
+
+This is a running list of issues and requirements from previous years.  Re-scored data is now added to that list.
+
+* ***Rescores*** - Students scores were re-scored after found to be incorrect.  Original records were invalidated.
+* ***Administration Invalidation*** - Invalidate student records with test administration flags including PTNA, PIV, DNA, TAR, AYP_CTBRC, etc.
+* ***Malformed Student IDs*** - Student GTID values with fewer than 10 digits or including a decimal point.
+* ***Missing and '0' Scores*** - Students with NA values or even 0 for missing (which is far outside the range of observable scale scores).
+* ***Multiple Test Scores*** - Duplicate student recores from the same test administration period, or multiple records from the "matched" and "unmatched" data files.
+* ***Retest Scores*** - Students have been allowed to re-take an exam.
+* ***Schools Involved in Cheating*** - Student records from schools caught cheating on exams were all removed.
+
+
+#### Variable naming conventions
+
+Note that the naming conventions associated with Georgia data as provided by the DOE and the naming conventions used by the `SGP` package are different.  Different naming conventions can be accomodated through the use of a meta-data lookup table embedded within the [SGPstateData](https://github.com/CenterForAssessment/SGPstateData) `.Rdata` object in the package. The variable name lookup table for Georgia is shown below with **`names.provided`** giving the state specific names **`names.sgp`** the SGP package specific names, **`names.type`** giving the type associated with the variable which is used within [`summarizeSGP`](https://github.com/CenterForAssessment/SGP/blob/master/R/summarizeSGP.R) to construct group summaries, **`names.info`** providing meta-data associated with the variable, and **`names.output`** a Boolean indicator of whether variable should be used with [`summarizeSGP`](https://github.com/CenterForAssessment/SGP/blob/master/R/summarizeSGP.R).
+
+|**names.provided**|**names.sgp**|**names.type**|**names.info**|**names.output**|
+|--------------|---------|----------|----------|------------|
+VALID_CASE|VALID_CASE|individual_inclusion|Valid Case Identifier||
+SUBJECT_CODE|CONTENT_AREA|content|Content area of assessment||
+SCHOOL_YEAR|YEAR|time|Year (testing year) associated with record||
+SR_SYSTEM_ID|DISTRICT_NUMBER|institution|District Number||
+SCHOOL_NUMBER|SCHOOL_NUMBER|institution|Unique School Identifier created from SR_SCHOOL_ID and SR_SYSTEM_ID||
+GRADE|GRADE|institution_level|Grade level of test taken except EOC||
+GRADE_REPORTED|GRADE_REPORTED|institution_level|Grade level of test taken or reported||
+SCALE_SCORE|SCALE_SCORE|measure|Scale score||
+PERFORMANCE_LEVEL|ACHIEVEMENT_LEVEL|measure|Achievement level associated with student score||
+GTID|ID|individual|Unique student identifier||
+LAST_NAME|LAST_NAME|other|LAST_NAME||
+FIRST_NAME|FIRST_NAME|other|FIRST_NAME||
+MIDDLE_NAME|MIDDLE_NAME|other|MIDDLE_NAME||
+BIRTH_DATE|BIRTH_DATE|other|BIRTH_DATE||
+RACE_CODE|RACE_CODE|demographic|Ethnicity/Race code|TRUE|
+GENDER_CODE|GENDER_CODE|demographic|GENDER|TRUE|
+ED|ED|demographic|Economically Disadvantaged indicator|TRUE|
+SWD|SWD|demographic|Students with disabilities|TRUE|
+LEP|LEP|demographic|LEP/ELL Students|TRUE|
+MATCH_STATUS|MATCH_STATUS|other|Match Status||
+ADMIN_INVALIDATION|ADMIN_INVALIDATION|other|Combination of TAR PTNA DNA and other invalidation indicators||
+ADMINISTRATION_PERIOD|ADMINISTRATION_PERIOD|other|Administration time for EOC assessments||
+YEAR_WITHIN|YEAR_WITHIN|other - time|Administrative time associated with record (integer)||
+RETEST_INDICATOR|RETEST_INDICATOR|other|Indicator||
+FIRST_OBSERVATION|FIRST_OBSERVATION|other - time|Indicator whether record is first observed for YEAR_WITHIN||
+LAST_OBSERVATION|LAST_OBSERVATION|other - time|Indicator whether record is last observed for YEAR_WITHIN||
+SCHOOL_ENROLLMENT_STATUS|SCHOOL_ENROLLMENT_STATUS|institution_inclusion|School inclusion/accountability indicator||
+DISTRICT_ENROLLMENT_STATUS|DISTRICT_ENROLLMENT_STATUS|institution_inclusion|District inclusion/accountability indicator||
+STATE_ENROLLMENT_STATUS|STATE_ENROLLMENT_STATUS|institution_inclusion|State inclusion/accountability indicator||
+
+
+### Teacher to student linkage data
+
+Note that these data were not available during the original data cleaning.  In future years it may be available at the same time, in which case the merging of instructor data into the SGP object (see [data summarization section](#merge-supplementary-instructor-data) below) can take place at the same time as data analysis using the `updateSGP` function.  It may also be possible to conduct much of the data cleaning shown here in `SQL` rather than in `R`.
+
+
+```R
+##################################################################################
+###                                                                            ###
+###             Creation of Long Teacher Data files - March 2016               ###
+###                                                                            ###
+##################################################################################
+
+### Load packages
+require(SGP)
+require(data.table)
+
+### Load data
+GA_INSTRUCTOR_2015 <- fread(
+        "Data/Base_Files/Georgia_SGP_Teacher_Link_SGP_ALL_primaryfirst.txt", 
+        sep='|', header=TRUE, colClasses=rep("character", 30))
+
+### Clean up variable names
+my.variable.names <- c("FISCAL_YEAR", "DISTRICT_NUMBER", "DISTRICT_NAME", 
+  "SCHOOL_NUMBER", "SCHOOL_NAME", "TEACHER_NAME", "INSTRUCTOR_NUMBER", 
+  "CONTENT_AREA", "CONTENT_AREA_SECTION", "STUDENT_NAME", "YEAR",
+  "ID", "UNIQUE_ID", "GRADE", "ADMINISTRATION_PERIOD", "SCALE_SCORE",
+  "ACHIEVEMENT_LEVEL", "SGP_SIMEX", "SGP_SIMEX_LEVEL", "SGP", "SGP_LEVEL",
+  "RACE_CODE", "GENDER_CODE", "ED", "SWD", "LEP", "SCALE_SCORE_PRIOR_1", 
+  "SCALE_SCORE_PRIOR_STANDARDIZED", "PERFORMANCE_LEVEL_PRIOR_1", "Primaryfirst")
+
+setnames(GA_INSTRUCTOR_2015, my.variable.names)
+
+### Create INSTRUCTOR_FIRST_NAME and INSTRUCTOR_LAST_NAME
+my.tmp <- strsplit(as.character(GA_INSTRUCTOR_2015$TEACHER_NAME), ",")
+my.tmp.first_name <- factor(sapply(my.tmp, '[', 2))
+levels(my.tmp.first_name) <- 
+    sapply(sapply(strsplit(levels(my.tmp.first_name), " "), '[', 2), capwords)
+my.tmp.last_name <- factor(sapply(my.tmp, '[', 1))
+levels(my.tmp.last_name) <- sapply(levels(my.tmp.last_name), capwords)
+GA_INSTRUCTOR_2015[, INSTRUCTOR_FIRST_NAME := as.character(my.tmp.first_name)]
+GA_INSTRUCTOR_2015[, INSTRUCTOR_LAST_NAME  := as.character(my.tmp.last_name)]
+
+### Create YEAR_WITHIN & INSTRUCTOR_ENROLLMENT_STATUS Variables
+GA_INSTRUCTOR_2015[, YEAR_WITHIN := 
+    sapply(ADMINISTRATION_PERIOD, function(x) strsplit(x, "")[[1]][1])]
+
+GA_INSTRUCTOR_2015[, INSTRUCTOR_ENROLLMENT_STATUS := 
+    factor(1, levels=0:1, 
+        labels=c("Enrolled Instructor: No", "Enrolled Instructor: Yes"))]
+GA_INSTRUCTOR_2015 <- GA_INSTRUCTOR_2015[, 
+    list(CONTENT_AREA, YEAR, YEAR_WITHIN, ID, DISTRICT_NUMBER, DISTRICT_NAME, 
+         SCHOOL_NUMBER, SCHOOL_NAME,  INSTRUCTOR_NUMBER, INSTRUCTOR_FIRST_NAME, 
+         INSTRUCTOR_LAST_NAME, INSTRUCTOR_ENROLLMENT_STATUS)]
+
+###  Set up SCHOOL_NUMBER to match @Data
+GA_INSTRUCTOR_2015$SCHOOL_NUMBER <- 
+    as.numeric(GA_INSTRUCTOR_2015$DISTRICT_NUMBER)*10000 + 
+    as.numeric(GA_INSTRUCTOR_2015$SCHOOL_NUMBER)
+GA_INSTRUCTOR_2015[which(as.numeric(DISTRICT_NUMBER) > 1000), 
+    SCHOOL_NUMBER := as.numeric(DISTRICT_NUMBER)]
+GA_INSTRUCTOR_2015[, SCHOOL_NUMBER := as.character(SCHOOL_NUMBER)]
+
+### Remove duplicates
+setkey(GA_INSTRUCTOR_2015, CONTENT_AREA, YEAR,YEAR_WITHIN, INSTRUCTOR_NUMBER, ID)
+GA_INSTRUCTOR_2015 <- unique(GA_INSTRUCTOR_2015)
+setkey(GA_INSTRUCTOR_2015, ID, CONTENT_AREA, YEAR)
+
+GA_INSTRUCTOR_2015[, VALID_CASE := "VALID_CASE"]
+
+### Save results
+save(GA_INSTRUCTOR_2015, file="Data/Base_Files/GA_INSTRUCTOR_2015.Rdata")
+
+```
+
+
+### New Milestones SGP Object Creation
+
+Given the transition to the Milestones assessment program, it was decided that the SGP object used for the CRCT/EOCT analyses through 2014 would be archived and a new SGP object would be created for Milestones analyses.  This new SGP object would be established containing only the necessary longitudinal data from the previous years (also archived as `Georgia_SGP_LONG_Data.Rdata`).  Given the use of skipped years of various lengths in the end-of-course (EOC) analyses, the subset of the prior years' longitudinal data stretches back to 2011 in some subjects.  All baseline-referenced SGP data was removed and the CSEM information was added as the `SCALE_SCORE_CSEM` variable in the same manner as above for the "test-out" data.  Finally, [`prepareSGP`](http://www.inside-r.org/packages/cran/SGP/docs/prepareSGP) is used to create the new SGP object from this data subset.
+
+```R
+##################################################################################
+###                                                                            ###
+###          Create New Georgia SGP object for Milestones Assessments          ###
+###                                                                            ###
+##################################################################################
+
+###  Use @Data from outputSGP in 2014 CRCT analyses as the base for the new object
+load("Data/Archive/December_2015/Georgia_SGP_LONG_Data.Rdata")
+
+###  Select out only a subset of the data
+###  Only CRCT EOGT and EOCT subjects and years that will be used as priors.
+CRCT_Subjects <- c("ELA", "READING", "SOCIAL_STUDIES", "SCIENCE", "MATHEMATICS")
+EOCT_Subjects <- c("GRADE_9_LIT", "AMERICAN_LIT", "ECONOMICS", "US_HISTORY", 
+    "BIOLOGY", "PHYSICAL_SCIENCE", "COORDINATE_ALGEBRA", "ANALYTIC_GEOMETRY")
+
+Georgia_LONG_Data <- rbindlist(list( 
+  Georgia_SGP_LONG_Data[VALID_CASE == "VALID_CASE" 
+    & SCHOOL_YEAR %in% 2012:2014 
+    & SUBJECT_CODE %in% c(CRCT_Subjects, EOCT_Subjects)],
+  Georgia_SGP_LONG_Data[VALID_CASE == "VALID_CASE" 
+    & SCHOOL_YEAR %in% 2011 
+    & SUBJECT_CODE == "SOCIAL_STUDIES" & GRADE == 8]))
+
+###  Remove all BASELINE SGP variables and HIGH_NEED_STATUS variable (not used)
+Georgia_LONG_Data[, grep("BASELINE", names(Georgia_LONG_Data)) := NULL]
+Georgia_LONG_Data[, HIGH_NEED_STATUS := NULL]
+
+###  Merge in the CSEM variable with CRCT data to match use in Milestones data
+setkeyv(Georgia_LONG_Data, c("GRADE", "SUBJECT_CODE", "SCALE_SCORE"))
+
+Georgia_LONG_Data[, SCALE_SCORE_CSEM := as.numeric(NA)]
+for (ca in unique(Georgia_CSEM$SUBJECT_CODE)) {
+    CSEM_Data <- Georgia_CSEM[SUBJECT_CODE == ca]
+    for (g in unique(CSEM_Data$GRADE)) {
+        CSEM_Data_G <- CSEM_Data[GRADE == g]
+        CSEM_Function <- splinefun(CSEM_Data_G[["SCALE_SCORE"]],
+          CSEM_Data_G[["SCALE_SCORE_CSEM"]], method="natural") 
+          # Use 'natural' since that's what's used in SIMEX routine.
+        Georgia_LONG_Data[which(SUBJECT_CODE == ca & VALID_CASE=="VALID_CASE"), 
+          SCALE_SCORE_CSEM := CSEM_Function(SCALE_SCORE)]
+    }
+}
+
+###        Create New Georgia_SGP object via prepareSGP
+require(SGP)
+Georgia_SGP <- prepareSGP(Georgia_LONG_Data, create.additional.variables=FALSE)
+
+###  Save New SGP Object
+save(Georgia_SGP, file="Data/Georgia_SGP.Rdata")
+```
+
+With an appropriate longitudinal data set prepared, we move to the calculation and estimation of student-level SGPs.
+
+* [Data Analysis](https://github.com/CenterForAssessment/Georgia/wiki/Data-Analysis)
