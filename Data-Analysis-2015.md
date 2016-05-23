@@ -13,15 +13,14 @@ The 2015 Georgia SGP analyses follow a work flow established in previous years t
 
 #### 1. Update the Georgia metadata in `SGPstateData`.
 
-The use of higher-level functions included in the SGP package (e.g. `analyzeSGP`) requires the availability of state specific assessment information.  This meta-data is compiled in a `R` object named `SGPstateData` that is housed in the `SGP` package.  The required updates for the 2015 analyses included *a)* the additions of Milestones knots and boundaries, proficiency level cutscores and other configuration metadata, and *b)* updating the norm group preferences object.  The entry for Georgia as of 2015 can be seen [here on Github](https://github.com/CenterForAssessment/SGPstateData/blob/3a17839938987a6010dfb147004dbdcd6c3fb45a/SGPstateData.R#L1359).
+The use of higher-level functions included in the SGP package (e.g. `analyzeSGP`) requires the availability of state specific assessment information.  This meta-data is compiled in a `R` object named `SGPstateData` that is housed in the `SGP` package.  The required updates for the 2015 analyses included *a)* the additions of Milestones knots and boundaries, proficiency level cutscores and other configuration metadata, and *b)* updating the norm group preferences object.  The entry for Georgia as it appeared in 2015 can be seen [here on Github](https://github.com/CenterForAssessment/SGPstateData/blob/3a17839938987a6010dfb147004dbdcd6c3fb45a/SGPstateData.R#L1359).
 
 
 ###### Calculation and addition of knots and boundaries
 
 Cubic B-spline basis functions are used in the calculation of SGPs to more adequately model the heteroscedasticity and non-linearity found in assessment data.  These functions require the selection of boundary and interior knots.  Boundary knots are end points outside of the scale score distribution that anchor the B-spline basis.  These are generally selected by extending the range of scale scores by 10%.  That is, they are defined as lying 10% below the *lowest obtainable scale score* (LOSS) and 10% above the *highest obtainable scale score* (HOSS).  The interior knots are the *internal* breakpoints that define the spline.  The default choice in the `SGP` package is to select the 20<sup>th</sup>, 40<sup>th</sup>, 60<sup>th</sup> and 80<sup>th</sup> quantiles of the *observed* scale score distribution.
 
-In general the knots and boundaries are computed from a distribution comprised of several years of test data (i.e. multiple cohorts combined) so that any irregularities in a single year are smoothed out.  Subsequent annual analyses use these same knots and boundaries as well.  All defaults were used to compile the knots and boundaries for Georgia from the CRCT and EOCT tests in previous years, and were also used in 2015 to compute the Milestones knots and boundaries required for EOC block schedule and within-year repeater analyses.  These knots and boundaries should be recalculated in 2016 when two years of data are available, which should provide better knot estimates for 2016 and subsequent years.  The Milestones knots and boundaries values were calculated automatically as part of the `updateSGP` function when preliminary "equated" SGP analyses were run.  This routine saves the computed knots and boundaries, and these values were then added to the `SGPstateData` object ([committed to Github here](https://github.com/CenterForAssessment/SGPstateData/commit/b416cad37b7ae0f6b06f52c6bd87a79e5434d604))
-for use in the final 2015 analyses.^[These knots and boundaries were not produced in the alternative manner in which Qi Qin ran the analyses, which initially caused some configurations not to run and produced conflicting results.  Alternative ways in which to produce these values can be found in the 2014 SGP Calculation Manual.]
+In general the knots and boundaries are computed from a distribution comprised of several years of test data (i.e. multiple cohorts combined) so that any irregularities in a single year are smoothed out.  Subsequent annual analyses use these same knots and boundaries as well.  All defaults were used to compile the knots and boundaries for Georgia from the CRCT and EOCT tests in previous years, and were also used in 2015 to compute the Milestones knots and boundaries required for EOC block schedule and within-year repeater analyses.  These knots and boundaries should be recalculated in 2016 when two years of data are available, which should provide better knot estimates for 2016 and subsequent years.  The Milestones knots and boundaries values were calculated automatically as part of the `updateSGP` function when preliminary "equated" SGP analyses were run.  This routine saves the computed knots and boundaries, and these values were then added to the `SGPstateData` object ([committed to Github here](https://github.com/CenterForAssessment/SGPstateData/commit/b416cad37b7ae0f6b06f52c6bd87a79e5434d604)) for use in the final 2015 analyses.
 
 
 ######  Proficiency level cutscores
@@ -33,7 +32,7 @@ The performance (achievement) level metadata, such as labels and descriptions, w
 
 ###### Conditional standard errors of measurement (CSEMs)
 
-The calculation of SIMEX adjusted SGPs and SGP standard errors require the availability of each assessments' standard errors of measurement.  In the CRCT analyses in previous years the CSEM data for all other content areas had been compiled in the `SGPstateData` file.  These values are no longer scale score specific (i.e. there are some identical test scores with different CSEM values, whereas previously these were all identical) and so are now included in the student level data.  Although the CSEM data was not added to the `SGPstateData` object, this change still required the identification of the name of the student level CSEM variable, "`SCALE_SCORE_CSEM`", in the metadata.
+The calculation of SIMEX adjusted SGPs and SGP standard errors require the availability of each assessments' standard errors of measurement.  In the CRCT analyses in previous years the CSEM data for all other content areas had been compiled in the `SGPstateData` file.  These values are no longer scale score specific (i.e. there are some identical test scores with different CSEM values, whereas previously these were all identical) and so are now included in the student level data.  Although the CSEM data was not added to the `SGPstateData` object, this change still required the identification of the name of the student level CSEM variable, "`SCALE_SCORE_CSEM`", [in the metadata here](https://github.com/CenterForAssessment/SGPstateData/blob/3a17839938987a6010dfb147004dbdcd6c3fb45a/SGPstateData.R#L1709).
 
 
 ######  Set the `sgp.cohort.size` SGP Configuration
@@ -41,7 +40,9 @@ The calculation of SIMEX adjusted SGPs and SGP standard errors require the avail
 Following preliminary analyses, five EOC course progressions were identified as having fewer than 1,500 students.  Given the decreasing quality of model fit and the increasing difficulty in interpretability of what SGP values from such a small *norm group* size represents, the decision was made to institute a minimum N size of 1,500 for all analyses.  This could be done either manually by removing the configuration scripts, or by adding a `SGP_Configuration` entry for it in the `SGPstateData`.  The latter option was adopted, and therefore any future attempts to examine course progressions with fewer than 1,500 students will require a manual override of this (i.e. set to `NULL`).
 
 ```R
+
 SGPstateData[["GA"]][["SGP_Configuration"]][["sgp.cohort.size"]] <- 2 # NULL to remove restriction
+
 ```
 
 
@@ -68,7 +69,7 @@ Each configuration specifies a set of parameters that defines the norm group of 
 - **`sgp.content.areas`:** A progression of values that specifies the content areas to be looked at and their order.
 - **`sgp.panel.years`:** The progression of the years associated with the content area progression (`sgp.content.areas`) provided in the configuration, potentially allowing for skipped years, repeated years, etc.
 - **`sgp.grade.sequences`:** The grade progression associated with the content area and year progressions provided in the configuration. **'EOCT'** stands for 'End Of Course Test'.  The use of the generic 'EOCT' allows for secondary students to be compared based on the pattern of course taking rather than being dependent upon grade-level/class-designation.
-- **`sgp.projection.grade.sequences`:** This element is used to identify the grade sequence that will be used to produce straight and/or lagged student growth projections.  It can, somewhat counter-intuitively, be left out or set to NULL, in which case projections will be produced and the package functions will populate the grade sequence to use based on the values provided in the `sgp.grade.sequences` element.  Alternatively, when set to "`NO_PROJECTIONS`", no projections will be produced.  For EOCT analyses, only configurations that correspond to the canonical course progressions can produce student growth projections.  The canonical progressions are codified and stored in the `SGP` package here: `SGPstateData[["GA"]][["SGP_Configuration"]][["content_area.projection.sequence"]]`.
+- **`sgp.projection.grade.sequences`:** This element is used to identify the grade sequence that will be used to produce straight and/or lagged student growth projections.  It can, somewhat counter-intuitively, be left out or set to NULL, in which case projections will be produced and the package functions will populate the grade sequence to use based on the values provided in the `sgp.grade.sequences` element.  Alternatively, when set to "`NO_PROJECTIONS`", no projections will be produced.  For EOCT analyses, only configurations that correspond to the canonical course progressions can produce student growth projections.  The canonical progressions are codified and stored in the `SGP` package/`SGPstateData` object [here](https://github.com/CenterForAssessment/SGPstateData/blob/3a17839938987a6010dfb147004dbdcd6c3fb45a/SGPstateData.R#L1792): `SGPstateData[["GA"]][["SGP_Configuration"]][["content_area.projection.sequence"]]`.
 - **`sgp.norm.group.preference`:** Because a student can potentially be included in more than one analysis/configuration, multiple SGPs will be produced for some students and a system is required to identify the preferred SGP that will be matched with the student in the `combineSGP` step.  This argument provides a ranking that specifies how preferable SGPs produced from the analysis in question is relative to other possible analyses.  ***Lower numbers correspond with higher preference.***
 - **`sgp.exclude.sequences`:** Identifies grade, subject, and year combinations that identify students that should be excluded from the norm-group cohort.  Generally used in progressions in which a year or similar time period is skipped (i.e. a gap in time exists).  For example, in a progression that goes from 8<sup>th</sup> grade Science to EOCT Biology with a skipped year in between one may want to exclude kids that fit into that progression, but also repeated either 8<sup>th</sup> grade Science or EOCT Biology or took EOCT Physical Science in the skipped year.  Students with different course progressions may be inappropriate to include with the cohort of students who truly had no science related course in the intervening year.
 
@@ -285,27 +286,27 @@ GA_EOCT_2015.config <- c(
 
 ### Create configToNormGroup data.frame
 tmp.configToNormGroup <- lapply(GA_EOCT_2010.config, configToSGPNormGroup_ORIG)
-GA_SGP_Norm_Group_Preference_2010 <- data.table(
+    GA_SGP_Norm_Group_Preference_2010 <- data.table(
 					YEAR="2010", rbindlist(tmp.configToNormGroup))
 
 tmp.configToNormGroup <- lapply(GA_EOCT_2011.config, configToSGPNormGroup_ORIG)
-GA_SGP_Norm_Group_Preference_2011 <- data.table(
+    GA_SGP_Norm_Group_Preference_2011 <- data.table(
 					YEAR="2011", rbindlist(tmp.configToNormGroup))
 
 tmp.configToNormGroup <- lapply(GA_EOCT_2012.config, configToSGPNormGroup_ORIG)
-GA_SGP_Norm_Group_Preference_2012 <- data.table(
+    GA_SGP_Norm_Group_Preference_2012 <- data.table(
 					YEAR="2012", rbindlist(tmp.configToNormGroup))
 
 tmp.configToNormGroup <- lapply(GA_EOCT_2013.config, configToSGPNormGroup_ORIG)
-GA_SGP_Norm_Group_Preference_2013 <- data.table(
+    GA_SGP_Norm_Group_Preference_2013 <- data.table(
 					YEAR="2013", rbindlist(tmp.configToNormGroup))
 
 tmp.configToNormGroup <- lapply(GA_EOCT_2014.config, configToSGPNormGroup_ORIG)
-GA_SGP_Norm_Group_Preference_2014 <- data.table(
+    GA_SGP_Norm_Group_Preference_2014 <- data.table(
 					YEAR="2014", rbindlist(tmp.configToNormGroup))
 
 tmp.configToNormGroup <- lapply(GA_EOCT_2015.config, configToSGPNormGroup)
-GA_SGP_Norm_Group_Preference_2015 <- data.table(
+    GA_SGP_Norm_Group_Preference_2015 <- data.table(
 					YEAR="2015", rbindlist(tmp.configToNormGroup))
 
 GA_SGP_Norm_Group_Preference <- rbind(
@@ -327,7 +328,7 @@ save(GA_SGP_Norm_Group_Preference, file="GA_SGP_Norm_Group_Preference.Rdata")
 
 #### 3. Conduct SGP analyses
 
-All cohort-referenced (uncorrected) and SIMEX corrected EOG and EOC SGPs were calculated concurrently.^[In addition to these quantities, baseline-referenced SGPs (uncorrected and SIMEX corrected) had been calculated in previous years and used as the "official" SGP quantity, but this method of SGP calculation will be unavailable until at least 3 years of Milestones assessment data are available to form the baseline cohorts.]   We use the [`updateSGP`](http://www.inside-r.org/packages/cran/SGP/docs/updateSGP) function to **a)** do the final preparation and addition of the new cleaned and formatted long data to the new `SGP` class object ([`prepareSGP`](http://www.inside-r.org/packages/cran/SGP/docs/prepareSGP) step) and **b)** calculate SGP estimates ([`analyzeSGP`](http://www.inside-r.org/packages/cran/SGP/docs/analyzeSGP) step).  
+All cohort-referenced (uncorrected) and SIMEX corrected EOG and EOC SGPs were calculated concurrently.  We use the [`updateSGP`](http://www.inside-r.org/packages/cran/SGP/docs/updateSGP) function to **a)** do the final preparation and addition of the new cleaned and formatted long data to the new `SGP` class object ([`prepareSGP`](http://www.inside-r.org/packages/cran/SGP/docs/prepareSGP) step) and **b)** calculate SGP estimates ([`analyzeSGP`](http://www.inside-r.org/packages/cran/SGP/docs/analyzeSGP) step).  
 
 
 ```R
@@ -352,10 +353,10 @@ source("SGP_CONFIG/EOCT/2015/SOCIAL_STUDIES.R")
 source("SGP_CONFIG/EOCT/2015/MATHEMATICS.R")
 
 GA_2015.config <- c(
-  ELA_2015.config, GRADE_9_LIT_2015.config, AMERICAN_LIT_2015.config,
-  SOCIAL_STUDIES_2015.config, US_HISTORY_2015.config, ECONOMICS_2015.config,
-  SCIENCE_2015.config, BIOLOGY_2015.config, PHYSICAL_SCIENCE_2015.config,
-  MATHEMATICS_2015.config, COORDINATE_ALGEBRA_2015.config, 
+    ELA_2015.config, GRADE_9_LIT_2015.config, AMERICAN_LIT_2015.config,
+    SOCIAL_STUDIES_2015.config, US_HISTORY_2015.config, ECONOMICS_2015.config,
+    SCIENCE_2015.config, BIOLOGY_2015.config, PHYSICAL_SCIENCE_2015.config,
+    MATHEMATICS_2015.config, COORDINATE_ALGEBRA_2015.config, 
     ANALYTIC_GEOMETRY_2015.config)
 
 ### updateSGP
@@ -398,8 +399,7 @@ The data is then summarized using the [`summarizeSGP` function](http://www.insid
 ###  Summarize Results
 
 # Fill in ACHIEVEMENT_LEVEL_PRIOR for ELA First
-Georgia_SGP@Data[which(CONTENT_AREA=="ELA" & YEAR=='2015' 
-    & VALID_CASE=="VALID_CASE"), 
+Georgia_SGP@Data[which(CONTENT_AREA=="ELA" & YEAR=="2015" & VALID_CASE=="VALID_CASE"), 
   ACHIEVEMENT_LEVEL_PRIOR :=
     ordered(findInterval(as.numeric(SCALE_SCORE_PRIOR), levels = c(800, 850)), 
     labels=c("Does Not Meet Expectations", "Meets Expectations", 
@@ -411,10 +411,9 @@ Georgia_SGP@Data_Supplementary[["INSTRUCTOR_NUMBER"]] <- GA_INSTRUCTOR_2015
 
 ###  Calculate summary tables
 Georgia_SGP <- summarizeSGP(
-    Georgia_SGP,
+    sgp_object = Georgia_SGP,
     parallel.config=list(
-        BACKEND="FOREACH", TYPE="doParallel", SNOW_TEST=TRUE, 
-        WORKERS=list(SUMMARY=5))
+      BACKEND="FOREACH", TYPE="doParallel", SNOW_TEST=TRUE, WORKERS=list(SUMMARY=5))
 )
 
 ###  Visualize Results
@@ -423,15 +422,15 @@ Georgia_SGP <- summarizeSGP(
 Georgia_SGP@Data$SCHOOL_NAME <- as.character(NA); gc()
 Georgia_SGP@Data$DISTRICT_NAME <- as.character(NA); gc()
 
-visualizeSGP(Georgia_SGP,
-             plot.types = "bubblePlot",
-             bPlot.years= "2015",
-             bPlot.content_areas=c("ELA", "SOCIAL_STUDIES", "SCIENCE", "MATHEMATICS"),
-             bPlot.anonymize=TRUE,
-             gaPlot.content_areas = c("SOCIAL_STUDIES", "SCIENCE", "MATHEMATICS"),
-             parallel.config=list(
-                BACKEND='FOREACH', TYPE="doParallel",
-                WORKERS=list(GA_PLOTS=12)))
+visualizeSGP(
+    sgp_object=Georgia_SGP,
+    plot.types = "bubblePlot",
+    bPlot.years= "2015",
+    bPlot.content_areas=c("ELA", "SOCIAL_STUDIES", "SCIENCE", "MATHEMATICS"),
+    bPlot.anonymize=TRUE,
+    gaPlot.content_areas = c("SOCIAL_STUDIES", "SCIENCE", "MATHEMATICS"),
+    parallel.config=list(
+      BACKEND="FOREACH", TYPE="doParallel", WORKERS=list(GA_PLOTS=12)))
 ```
 
 
@@ -457,7 +456,6 @@ require(SGP)
 require(data.table)
 
 ### Load data
-setwd('/media/Data/Dropbox/SGP/Georgia')
 
 load("Data/Georgia_SGP.Rdata")
 load("Data/Georgia_SGP_LONG_Data_2015.Rdata")
@@ -654,20 +652,14 @@ tmp.long.data[which(!is.na(GRADE_PRIOR_4)),
 ###  ASSESSMENT_TYPE_PRIOR_*
 tmp.long.data[,paste("ASSESSMENT_TYPE_PRIOR", 1:4, sep="_") := as.character(NA)]
 
-tmp.long.data[which(!is.na(SCALE_SCORE_PRIOR_1)), 
-    ASSESSMENT_TYPE_PRIOR_1 := "CRCT"]
-tmp.long.data[which(GRADE_PRIOR_1 == "EOCT"), 
-    ASSESSMENT_TYPE_PRIOR_1 := "EOCT"]
-tmp.long.data[which(SCHOOL_YEAR_PRIOR_1 == "2015"), 
-    ASSESSMENT_TYPE_PRIOR_1 := "EOC"]
+tmp.long.data[which(!is.na(SCALE_SCORE_PRIOR_1)), ASSESSMENT_TYPE_PRIOR_1 := "CRCT"]
+tmp.long.data[which(GRADE_PRIOR_1 == "EOCT"), ASSESSMENT_TYPE_PRIOR_1 := "EOCT"]
+tmp.long.data[which(SCHOOL_YEAR_PRIOR_1 == "2015"),ASSESSMENT_TYPE_PRIOR_1 := "EOC"]
 
 ##   CRCT EOGT only in 2015 for priors 2 - 4
-tmp.long.data[which(!is.na(SCALE_SCORE_PRIOR_2)), 
-    ASSESSMENT_TYPE_PRIOR_2 := "CRCT"]
-tmp.long.data[which(!is.na(SCALE_SCORE_PRIOR_3)), 
-    ASSESSMENT_TYPE_PRIOR_3 := "CRCT"]
-tmp.long.data[which(!is.na(SCALE_SCORE_PRIOR_4)), 
-    ASSESSMENT_TYPE_PRIOR_4 := "CRCT"]
+tmp.long.data[which(!is.na(SCALE_SCORE_PRIOR_2)), ASSESSMENT_TYPE_PRIOR_2 := "CRCT"]
+tmp.long.data[which(!is.na(SCALE_SCORE_PRIOR_3)), ASSESSMENT_TYPE_PRIOR_3 := "CRCT"]
+tmp.long.data[which(!is.na(SCALE_SCORE_PRIOR_4)), ASSESSMENT_TYPE_PRIOR_4 := "CRCT"]
 
 
 ###  Final arrangement of variables
@@ -683,9 +675,9 @@ save(Georgia_SGP_Data_LONG_2015_FORMATTED,
     file = "Data/Georgia_SGP_Data_LONG_2015_FORMATTED.Rdata")
 write.table(Georgia_SGP_Data_LONG_2015_FORMATTED, 
     file = "Data/Georgia_SGP_Data_LONG_2015_FORMATTED.txt", 
-           sep="|", row.names=FALSE, na="", quote=FALSE)
-zip(zipfile="Data/Georgia_SGP_Data_LONG_2015_FORMATTED.txt.zip", 
-    files="Data/Georgia_SGP_Data_LONG_2015_FORMATTED.txt")
+    sep = "|", row.names=FALSE, na = "", quote = FALSE)
+zip(zipfile = "Data/Georgia_SGP_Data_LONG_2015_FORMATTED.txt.zip", 
+    files = "Data/Georgia_SGP_Data_LONG_2015_FORMATTED.txt")
 unlink("Data/Georgia_SGP_Data_LONG_2015_FORMATTED.txt")
 
 ```
@@ -704,3 +696,5 @@ We conclude the 2015 analysis section with a list of tasks and steps to keep in 
   * SIMEX adjusted versions (require unadjusted matrices)
 - Misc configuration and analysis code adjustments based on changes in course progressions and the incorporation of the new assessment program.
 
+
+* Return to [Georgia Wiki Home](https://github.com/CenterForAssessment/Georgia/wiki/Home)

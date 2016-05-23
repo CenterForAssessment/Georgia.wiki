@@ -1,10 +1,10 @@
-## Data Preparation of 2015 Milestones EOG & EOC Data
+## Data Preparation of 2015 Milestones Data
 
 In the following sections we first detail the data preparation business rules used and steps taken in 2015, and then provide information about additional steps that have been required in past years for data preparation.
 
 ### Student level data preparation
 
-In the source code below, data is cleaned and processed using a two step process:
+In the source code below, 2015 Milestones EOG & EOC data is cleaned and processed using a two step process:
 
 ***1a.*** In the first step the data is formatted and pulled from the Georgia data warehouse using the `SQL` code displayed below.  Student records are selected and invalidated based upon business rules specified in the `SQL` code itself. The result is an exportable pipe delimited file where `VALID_CASES` are unique by `CONTENT_AREA`, `YEAR`, `ID`, and `YEAR_WITHIN`.
 
@@ -265,8 +265,6 @@ from [2015 Georgia Milestones Computer Matched]..[2015_Preliminary_Matched_Data_
 ```
 
 
-
-
 #### Step 1b: Creating an R version of the cleaned data
 
 After test data has been formatted and pulled from the data warehouse using the above `SQL` script, pipe delimited text files are output and need to be read into `R` in order to create an `R` based data set to be used for subsequent analysis in the `SGP` package.  Four distinct parts are identified in the `R` script below:  data loading, variable addition, variable tidying, and student record invalidation.
@@ -405,7 +403,7 @@ save(Georgia_Data_LONG_2015, file="Data/Georgia_Data_LONG_2015.Rdata")
 
 ####  Student data preperation issues
 
-This is a running list of issues and requirements from previous years.  Re-scored data is now added to that list.
+This is a running list of issues and requirements from previous years.  Re-scored data was added to the list in 2015.
 
 * ***Rescores*** - Students scores were re-scored after found to be incorrect.  Original records were invalidated.
 * ***Administration Invalidation*** - Invalidate student records with test administration flags including PTNA, PIV, DNA, TAR, AYP_CTBRC, etc.
@@ -455,7 +453,7 @@ STATE_ENROLLMENT_STATUS|STATE_ENROLLMENT_STATUS|institution_inclusion|State incl
 
 ### Teacher to student linkage data
 
-Note that these data were not available during the original data cleaning.  In future years it may be available at the same time, in which case the merging of instructor data into the SGP object (see [data summarization section](#merge-supplementary-instructor-data) below) can take place at the same time as data analysis using the `updateSGP` function.  It may also be possible to conduct much of the data cleaning shown here in `SQL` rather than in `R`.
+Note that these data were not available during the original data cleaning.  In future years it may be available at the same time, in which case the merging of instructor data into the SGP object (see [data summarization section](https://github.com/CenterForAssessment/Georgia/wiki/Data-Analysis-2015#summarize-and-visualize-data) below) can take place at the same time as data analysis using the `updateSGP` function.  It may also be possible to conduct much of the data cleaning shown here in `SQL` rather than in `R`.
 
 
 ```R
@@ -586,4 +584,4 @@ save(Georgia_SGP, file="Data/Georgia_SGP.Rdata")
 
 With an appropriate longitudinal data set prepared, we move to the calculation and estimation of student-level SGPs.
 
-* [Data Analysis](https://github.com/CenterForAssessment/Georgia/wiki/Data-Analysis)
+* [Proceed to Data Analysis](https://github.com/CenterForAssessment/Georgia/wiki/Data-Analysis)
