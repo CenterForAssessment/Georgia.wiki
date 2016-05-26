@@ -584,4 +584,4 @@ save(Georgia_SGP, file="Data/Georgia_SGP.Rdata")
 
 With an appropriate longitudinal data set prepared, we move to the calculation and estimation of student-level SGPs.
 
-* [Proceed to Data Analysis](https://github.com/CenterForAssessment/Georgia/wiki/Data-Analysis)
+* Proceed to [Data Analysis](https://github.com/CenterForAssessment/Georgia/wiki/Data-Analysis)
