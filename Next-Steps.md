@@ -11,3 +11,6 @@
   - [ ] Knots/Boundaries following receipt of 2016 data (using 2015 and 1016 data). (September, 2016)
   - [ ] Update norm group preferences. (September, 2016)
   - [ ] Misc. (September, 2016)
+4. SGP Analyses
+  - [ ] EOG SGP Analyses
+  - [ ] EOC SGP Analyses
