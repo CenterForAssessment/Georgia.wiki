@@ -13,3 +13,5 @@
 4. SGP Analyses
   - [ ] EOG SGP Analyses (**September, 2016**)
   - [ ] EOC SGP Analyses (**September, 2016**)
+5. Data Exports
+  - [ ] Formatted pipe delimited output as .txt
