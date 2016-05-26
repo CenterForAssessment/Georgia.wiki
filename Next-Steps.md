@@ -11,6 +11,7 @@
   - [ ] Update norm group preferences. (**September, 2016**)
   - [ ] Misc. (**September, 2016**)
 4. SGP Analyses
+  - [ ] Set up preliminary data preparation and data analysis scripts for 2016 runs. (**June, 2016**)
   - [ ] EOG SGP Analyses (**September, 2016**)
   - [ ] EOC SGP Analyses (**September, 2016**)
 5. Data Exports
