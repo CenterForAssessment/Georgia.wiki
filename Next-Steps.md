@@ -1,8 +1,7 @@
 ##  Next Steps and Preparation for 2016 SGP Analysis
 
 1. Data Preparation
-  - [ ] Create stripped down Georgia_SGP.Rdata from Georgia_SGP_LONG_Data_2015.Rdata (June, 2016)
-        * Contains 2012 and later data
+  - [ ] Create stripped down Georgia_SGP.Rdata (containing 2012 and later data) from Georgia_SGP_LONG_Data_2015.Rdata (June, 2016)
   - [ ] Produce Georgia_Data_LONG_2016.Rdata (September, 2016)
 2. SGP Configurations
   - [ ] Create preliminary configs based upon 2015. (June, 2016)
