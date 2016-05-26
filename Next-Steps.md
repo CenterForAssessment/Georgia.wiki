@@ -7,7 +7,7 @@
   - [ ] Create preliminary configs based upon 2015. (**June, 2016**)
   - [ ] Finalize configs after receipt of 2016 data. (**September, 2016**)
 3. SGP Package Update
-  - [ ] Knots/Boundaries following receipt of 2016 data (using 2015 and 1016 data). (**September, 2016**)
+  - [ ] Knots/Boundaries following receipt of 2016 data (using 2015 and 2016 data). (**September, 2016**)
   - [ ] Update norm group preferences. (**September, 2016**)
   - [ ] Misc. (**September, 2016**)
 4. SGP Analyses
