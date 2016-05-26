@@ -3,8 +3,8 @@
 1. Data Preparation
   - [ ] Create stripped down Georgia_SGP.Rdata from Georgia_SGP_LONG_Data_2015.Rdata
   - [ ] Produce Georgia_Data_LONG_2016.Rdata
-  - [ ] Contains 2012 and later data
-  - [ ] Do during Summer 2016 prior to data arriving
+        * Contains 2012 and later data
+        * Do during Summer 2016 prior to data arriving
 2. SGP Configurations
   - [ ] Create preliminary configs based upon 2015.
   - [ ] Finalize configs after receipt of 2016 data.
