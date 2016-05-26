@@ -2,14 +2,14 @@
 
 1. Data Preparation
   - [ ] Create stripped down Georgia_SGP.Rdata (containing 2012 and later data) from Georgia_SGP_LONG_Data_2015.Rdata (**June, 2016**)
-  - [ ] Produce Georgia_Data_LONG_2016.Rdata (September, 2016)
+  - [ ] Produce Georgia_Data_LONG_2016.Rdata (**September, 2016**)
 2. SGP Configurations
-  - [ ] Create preliminary configs based upon 2015. (June, 2016)
-  - [ ] Finalize configs after receipt of 2016 data. (September, 2016)
+  - [ ] Create preliminary configs based upon 2015. (**June, 2016**)
+  - [ ] Finalize configs after receipt of 2016 data. (**September, 2016**)
 3. SGP Package Update
-  - [ ] Knots/Boundaries following receipt of 2016 data (using 2015 and 1016 data). (September, 2016)
-  - [ ] Update norm group preferences. (September, 2016)
-  - [ ] Misc. (September, 2016)
+  - [ ] Knots/Boundaries following receipt of 2016 data (using 2015 and 1016 data). (**September, 2016**)
+  - [ ] Update norm group preferences. (**September, 2016**)
+  - [ ] Misc. (**September, 2016**)
 4. SGP Analyses
-  - [ ] EOG SGP Analyses
-  - [ ] EOC SGP Analyses
+  - [ ] EOG SGP Analyses (**September, 2016**)
+  - [ ] EOC SGP Analyses (**September, 2016**)
