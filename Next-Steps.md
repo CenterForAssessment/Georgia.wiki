@@ -16,3 +16,7 @@
   - [ ] EOC SGP Analyses (**September, 2016**)
 5. Data Exports
   - [ ] Formatted pipe delimited output as .txt (**September, 2016**)
+6. Review Results
+  - [ ] Goodness of fit plots.
+  - [ ] Descriptive statistics. 
+  - [ ] Investigate correlations between growth and prior achievement at the school level, district level.
