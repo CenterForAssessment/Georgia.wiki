@@ -7,5 +7,3 @@
 * [[Data Analysis|Data-Analysis#wiki-Data-Analysis]]
   * [[2014 SGP Analysis|Data-Analysis-2014#wiki-Data-Analysis-2014]]
   * [[2015 SGP Analysis|Data-Analysis-2015#wiki-Data-Analysis-2015]]
-
-* [[Next Steps]]
